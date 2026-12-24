@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "Så Kinetika opdager, når en fil, du har lavet en regel om, er hentet.";
+"NSCameraUsageDescription" = "Kameraet tændes kun, når du beder Kinetika se på noget, og slukkes lige efter. Billedet sendes til den AI-tjeneste, du har valgt.";
+"NSMicrophoneUsageDescription" = "Kinetika lytter til dine ønsker, mens hun er tændt. Tale genkendes på denne Mac. Hvis du tilføjer en Google-nøgle og slår den mere præcise stemme til, sendes din tale til Google.";
+"NSLocalNetworkUsageDescription" = "Bruges kun, når du forbinder en AI, der kører på en anden computer i dit netværk.";

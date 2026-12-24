@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "Jotta Kinetika huomaa, milloin tiedosto, josta teit säännön, on ladattu.";
+"NSCameraUsageDescription" = "Kamera käynnistyy vain, kun pyydät Kinetikaa katsomaan jotain, ja sammuu heti sen jälkeen. Kuva lähetetään valitsemaasi tekoälypalveluun.";
+"NSMicrophoneUsageDescription" = "Kinetika kuuntelee pyyntöjäsi, kun se on päällä. Puhe tunnistetaan tällä Macilla. Jos lisäät Google-avaimen ja otat käyttöön tarkemman kuulon, puheesi lähetetään Googlelle.";
+"NSLocalNetworkUsageDescription" = "Käytetään vain, kun yhdistät tekoälyn, joka toimii toisella tietokoneella verkossasi.";

@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "So that Kinetika notices when a file you made a rule about has finished downloading.";
+"NSCameraUsageDescription" = "The camera turns on only when you ask Kinetika to look at something, and turns off right after. The photo is sent to the AI service you chose.";
+"NSMicrophoneUsageDescription" = "Kinetika listens for your requests while it is on. Speech is recognised on this Mac. If you add a Google key and turn on the more accurate voice, your speech is sent to Google.";
+"NSLocalNetworkUsageDescription" = "Only used when you connect an AI that runs on another computer in your network.";

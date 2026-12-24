@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "Damit Kinetika merkt, wann eine Datei fertig geladen ist, für die du eine Regel gemacht hast.";
+"NSCameraUsageDescription" = "Die Kamera geht nur an, wenn du Kinetika bittest, etwas anzusehen, und gleich danach wieder aus. Das Foto geht an den KI-Dienst, den du gewählt hast.";
+"NSMicrophoneUsageDescription" = "Kinetika hört auf deine Bitten, solange sie an ist. Sprache wird auf diesem Mac erkannt. Wenn du einen Google-Schlüssel hinzufügst und die genauere Stimme einschaltest, geht deine Sprache an Google.";
+"NSLocalNetworkUsageDescription" = "Wird nur gebraucht, wenn du eine KI verbindest, die auf einem anderen Computer in deinem Netzwerk läuft.";

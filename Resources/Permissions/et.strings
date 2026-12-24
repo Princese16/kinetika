@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "Et Kinetika märkaks, millal fail, mille kohta tegid reegli, on alla laaditud.";
+"NSCameraUsageDescription" = "Kaamera lülitub sisse ainult siis, kui palud Kinetikal midagi vaadata, ja kohe pärast välja. Foto saadetakse sinu valitud tehisaru teenusesse.";
+"NSMicrophoneUsageDescription" = "Kinetika kuulab su soove, kuni ta on sees. Kõne tuvastatakse selles Macis. Kui lisad Google’i võtme ja lülitad sisse täpsema kuulmise, saadetakse su kõne Google’ile.";
+"NSLocalNetworkUsageDescription" = "Kasutatakse ainult siis, kui ühendad tehisaru, mis töötab sinu võrgu teises arvutis.";

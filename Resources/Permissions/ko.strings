@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "규칙을 만든 파일의 다운로드가 끝났을 때 Kinetika가 알아차리기 위해서예요.";
+"NSCameraUsageDescription" = "카메라는 Kinetika에게 무언가를 봐 달라고 할 때만 켜지고 바로 꺼져요. 사진은 선택한 AI 서비스로 전송돼요.";
+"NSMicrophoneUsageDescription" = "Kinetika는 켜져 있는 동안 요청을 들어요. 음성은 이 Mac에서 인식돼요. Google 키를 추가하고 더 정확한 음성을 켜면 말한 내용이 Google로 전송돼요.";
+"NSLocalNetworkUsageDescription" = "네트워크의 다른 컴퓨터에서 실행되는 AI를 연결할 때만 사용해요.";

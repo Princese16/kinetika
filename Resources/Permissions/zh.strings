@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "这样 Kinetika 就能知道你设了规则的文件何时下载完成。";
+"NSCameraUsageDescription" = "只有当你让 Kinetika 看东西时，摄像头才会打开，之后立即关闭。照片会发送给你选择的 AI 服务。";
+"NSMicrophoneUsageDescription" = "Kinetika 打开时会听你的请求。语音在这台 Mac 上识别。如果你添加 Google 密钥并打开更准确的语音，你说的话会发送给 Google。";
+"NSLocalNetworkUsageDescription" = "仅在你连接网络中另一台电脑上运行的 AI 时使用。";

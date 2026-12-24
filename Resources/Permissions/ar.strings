@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "كي تلاحظ Kinetika متى ينتهي تنزيل ملف أنشأت له قاعدة.";
+"NSCameraUsageDescription" = "لا تعمل الكاميرا إلا عندما تطلب من Kinetika النظر إلى شيء، وتتوقف بعد ذلك فورًا. تُرسل الصورة إلى خدمة الذكاء الاصطناعي التي اخترتها.";
+"NSMicrophoneUsageDescription" = "تستمع Kinetika إلى طلباتك أثناء تشغيلها. يُتعرّف على الكلام على هذا الـ Mac. إن أضفت مفتاح Google وشغّلت الصوت الأدق، يُرسل كلامك إلى Google.";
+"NSLocalNetworkUsageDescription" = "يُستخدم فقط عندما توصل ذكاءً اصطناعيًا يعمل على حاسوب آخر في شبكتك.";

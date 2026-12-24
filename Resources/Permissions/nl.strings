@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "Zodat Kinetika merkt wanneer een bestand waarvoor je een regel maakte klaar is met downloaden.";
+"NSCameraUsageDescription" = "De camera gaat alleen aan als je Kinetika vraagt ergens naar te kijken, en meteen daarna weer uit. De foto gaat naar de AI-dienst die jij koos.";
+"NSMicrophoneUsageDescription" = "Kinetika luistert naar je vragen zolang ze aanstaat. Spraak wordt op deze Mac herkend. Voeg je een Google-sleutel toe en zet je het nauwkeurigere gehoor aan, dan gaat je spraak naar Google.";
+"NSLocalNetworkUsageDescription" = "Alleen gebruikt als je een AI verbindt die op een andere computer in je netwerk draait.";

@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "Kad „Kinetika“ pastebėtų, kada baigė siųstis failas, dėl kurio sukūrei taisyklę.";
+"NSCameraUsageDescription" = "Kamera įjungiama tik tada, kai paprašai „Kinetikos“ į ką nors pažiūrėti, ir iškart išjungiama. Nuotrauka siunčiama tavo pasirinktai DI tarnybai.";
+"NSMicrophoneUsageDescription" = "„Kinetika“ klausosi tavo prašymų, kol yra įjungta. Balsas atpažįstamas šiame „Mac“. Jei įrašysi „Google“ raktą ir įjungsi tikslesnį balsą, tavo kalba bus siunčiama „Google“.";
+"NSLocalNetworkUsageDescription" = "Naudojama tik tada, kai prijungi AI, veikiantį kitame tavo tinklo kompiuteryje.";

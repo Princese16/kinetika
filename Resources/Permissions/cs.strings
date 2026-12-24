@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "Aby si Kinetika všimla, kdy se stáhne soubor, na který máš pravidlo.";
+"NSCameraUsageDescription" = "Kamera se zapne, jen když Kinetiku požádáš, aby se na něco podívala, a hned se zase vypne. Fotka se pošle službě AI, kterou máš zvolenou.";
+"NSMicrophoneUsageDescription" = "Kinetika poslouchá tvoje přání, dokud je zapnutá. Řeč se rozpoznává na tomto Macu. Když přidáš klíč Google a zapneš přesnější hlas, tvoje řeč se posílá Googlu.";
+"NSLocalNetworkUsageDescription" = "Použije se jen tehdy, když připojíš AI, která běží na jiném počítači ve tvé síti.";

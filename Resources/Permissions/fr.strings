@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "Pour que Kinetika voie quand le fichier concerné par une de tes règles est téléchargé.";
+"NSCameraUsageDescription" = "La caméra ne s'allume que si tu demandes à Kinetika de regarder quelque chose, et s'éteint aussitôt. La photo est envoyée au service d'IA que tu as choisi.";
+"NSMicrophoneUsageDescription" = "Kinetika écoute tes demandes tant qu'elle est activée. La parole est reconnue sur ce Mac. Si tu ajoutes une clé Google et actives la voix plus précise, ta parole est envoyée à Google.";
+"NSLocalNetworkUsageDescription" = "Utilisé seulement quand tu connectes une IA qui tourne sur un autre ordinateur de ton réseau.";

@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "Para a Kinetika notar quando acaba de descarregar um ficheiro sobre o qual criaste uma regra.";
+"NSCameraUsageDescription" = "A câmara só liga quando pedes à Kinetika para ver algo e desliga logo a seguir. A fotografia é enviada ao serviço de IA que escolheste.";
+"NSMicrophoneUsageDescription" = "A Kinetika ouve os teus pedidos enquanto está ligada. A fala é reconhecida neste Mac. Se juntares uma chave Google e ligares a voz mais precisa, a tua fala é enviada ao Google.";
+"NSLocalNetworkUsageDescription" = "Só é usado quando ligas uma IA que funciona noutro computador da tua rede.";

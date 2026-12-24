@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "Kural oluşturduğun bir dosyanın indirilmesi bitince Kinetika'nın fark etmesi için.";
+"NSCameraUsageDescription" = "Kamera yalnızca Kinetika'dan bir şeye bakmasını istediğinde açılır ve hemen ardından kapanır. Fotoğraf seçtiğin yapay zekâ hizmetine gönderilir.";
+"NSMicrophoneUsageDescription" = "Kinetika açıkken isteklerini dinler. Konuşma bu Mac'te tanınır. Google anahtarı ekleyip daha doğru sesi açarsan konuşman Google'a gönderilir.";
+"NSLocalNetworkUsageDescription" = "Yalnızca ağındaki başka bir bilgisayarda çalışan bir yapay zekâ bağladığında kullanılır.";

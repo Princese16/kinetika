@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "Pentru ca Kinetika să observe când se termină de descărcat un fișier pentru care ai făcut o regulă.";
+"NSCameraUsageDescription" = "Camera pornește doar când îi ceri Kinetikei să se uite la ceva și se oprește imediat după. Poza ajunge la serviciul AI ales de tine.";
+"NSMicrophoneUsageDescription" = "Kinetika îți ascultă cererile cât e pornită. Vorbirea e recunoscută pe acest Mac. Dacă adaugi o cheie Google și pornești vocea mai precisă, ce spui ajunge la Google.";
+"NSLocalNetworkUsageDescription" = "Se folosește doar când conectezi o IA care rulează pe alt computer din rețeaua ta.";

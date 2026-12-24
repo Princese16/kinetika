@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "Aby Kinetika zauważyła, kiedy pobierze się plik, dla którego masz regułę.";
+"NSCameraUsageDescription" = "Kamera włącza się tylko, gdy prosisz Kinetikę, by na coś spojrzała, i zaraz potem się wyłącza. Zdjęcie trafia do wybranej przez ciebie usługi AI.";
+"NSMicrophoneUsageDescription" = "Kinetika słucha twoich próśb, dopóki jest włączona. Mowa jest rozpoznawana na tym Macu. Jeśli dodasz klucz Google i włączysz dokładniejszy głos, twoja mowa trafi do Google.";
+"NSLocalNetworkUsageDescription" = "Używane tylko wtedy, gdy podłączysz AI działającą na innym komputerze w twojej sieci.";

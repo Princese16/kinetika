@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "Lai Kinetika pamanītu, kad ir lejupielādēts fails, par kuru izveidoji kārtulu.";
+"NSCameraUsageDescription" = "Kamera ieslēdzas tikai tad, kad palūdz Kinetika kaut ko apskatīt, un uzreiz pēc tam izslēdzas. Foto tiek sūtīts tevis izvēlētajam MI pakalpojumam.";
+"NSMicrophoneUsageDescription" = "Kinetika klausās tavus lūgumus, kamēr ir ieslēgta. Runu atpazīst šis Mac. Ja pievieno Google atslēgu un ieslēdz precīzāku dzirdi, tava runa tiek sūtīta Google.";
+"NSLocalNetworkUsageDescription" = "Vajadzīgs tikai tad, ja pievieno MI, kas darbojas citā datorā tavā tīklā.";

@@ -1,0 +1,4 @@
+"NSDownloadsFolderUsageDescription" = "Hogy a Kinetika észrevegye, mikor töltődik le egy fájl, amelyre szabályt készítettél.";
+"NSCameraUsageDescription" = "A kamera csak akkor kapcsol be, ha megkéred a Kinetikát, hogy nézzen meg valamit, és utána rögtön kikapcsol. A fotó a választott AI-szolgáltatáshoz kerül.";
+"NSMicrophoneUsageDescription" = "A Kinetika a kéréseidet figyeli, amíg be van kapcsolva. A beszédet ez a Mac ismeri fel. Ha Google-kulcsot adsz hozzá, és bekapcsolod a pontosabb hangot, a beszéded a Google-hoz kerül.";
+"NSLocalNetworkUsageDescription" = "Csak akkor kell, ha olyan MI-t csatlakoztatsz, amely a hálózatod egy másik gépén fut.";
