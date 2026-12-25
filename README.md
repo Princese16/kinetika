@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0DA894" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/version-0.1.1%20beta-orange" alt="Version 0.1.1 beta">
+  <img src="https://img.shields.io/badge/version-0.1.2%20beta-orange" alt="Version 0.1.2 beta">
   <img src="https://img.shields.io/badge/macOS-15%2B-black?logo=apple" alt="macOS 15 or later">
   <img src="https://img.shields.io/badge/Windows-planned-lightgrey" alt="Windows planned">
   <img src="https://img.shields.io/badge/Linux-planned-lightgrey" alt="Linux planned">
@@ -22,7 +22,7 @@
 Kinetika is a small helper that lives in your menu bar. You say or type what you want, and it does it on your screen: it reads the window in front, moves its own green pointer, presses buttons and types for you. Use your ChatGPT or another subscription, an API key, or a model that runs on your own Mac.
 
 > [!WARNING]
-> **This is beta 0.1.1, tested on one Mac so far.** It can misunderstand you or press the wrong thing. Watch what it does, and don't use it where a mistake would be costly.
+> **This is beta 0.1.2, tested on one Mac so far.** It can misunderstand you or press the wrong thing. Watch what it does, and don't use it where a mistake would be costly.
 
 ## Why it exists
 

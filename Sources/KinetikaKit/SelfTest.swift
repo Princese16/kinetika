@@ -111,6 +111,8 @@ public enum SelfTest {
         let c = NSWorkspace.OpenConfiguration()
         c.activates = true
         c.createsNewApplicationInstance = true
+        // Like Discord, the window has an invisible extra window: places in the picture must not shift because of it.
+        c.arguments = ["--extra"]
         guard let app = try? await NSWorkspace.shared.openApplication(at: url, configuration: c) else { return [CheckResult(name: L("Drawing"), ok: false, detail: "Could not open the window.")] }
         defer { app.terminate() }
         final class Kept: @unchecked Sendable { var all: [Drawing] = [] }
@@ -123,10 +125,10 @@ public enum SelfTest {
             try? await Task.sleep(for: .milliseconds(100))
         }
         guard state.bundleID == bundleID, let field = state.elements.first(where: { $0.multiline }) else { return [CheckResult(name: L("Drawing"), ok: false, detail: "The test window did not appear.")] }
-        _ = await screen.perform(.type(field.id, "Hello, I am writting you a letter."), on: state)
-        state = (try? await screen.snapshot()) ?? state
-
+        // The settings check writes its own text into the field, so it comes first.
         for r in await ownWindow(screen) { add(r.name, r.ok, r.detail) }
+        state = (try? await screen.snapshot()) ?? state
+        _ = await screen.perform(.replace(state.elements.first { $0.multiline }?.id ?? field.id, "Hello, I am writting you a letter."), on: state)
         state = (try? await screen.snapshot()) ?? state
 
         let t = Date()
@@ -140,6 +142,14 @@ public enum SelfTest {
         let c4 = await screen.perform(.sketch(Sketch("box 0 0 260 110 | A\nbox 420 0 260 110 blue | B\narrow 1 > 2")!, at: nil), on: state)
         add(L("Tick, cross, highlight, sketch"), [c1, c2, c3, c4].allSatisfy { $0 == .done } && kept.all.count == count + 4 && kept.all.last?.sketch != nil, "\(c1) \(c2) \(c3) \(c4)")
         for r in await duty(app) { add(r.name, r.ok, r.detail) }
+        // Discord and similar apps do not say where their words are: the place is read from the picture and must match the real one.
+        if AXScreen.canSee {
+            if let (real, seen, ms) = await screen.lineCheck("writting") {
+                let off = max(abs(real.minX - seen.minX), abs(real.maxX - seen.maxX), abs(real.midY - seen.midY))
+                add("Underlines where the app gives no word positions", off < 8, String(format: "off by %.0f, %.0f ms", off, ms))
+            } else { add("Underlines where the app gives no word positions", false, "not found") }
+        }
+        if let c = await screen.coverCheck("writting", over: "Send") { add("Notices covered text", c.0 && !c.1, "\(c)") } else { add("Notices covered text", false, "not found") }
         let none = await screen.perform(.mark(Mark(.underline, text: "no such word here")), on: state)
         add(L("A missing word is not marked"), none != .done)
         try? await Task.sleep(for: .milliseconds(1900))
@@ -210,6 +220,10 @@ public enum SelfTest {
         var out = [CheckResult(name: L("The settings window is not in the way"), ok: s?.bundleID == bundleID, detail: String(format: "%.2f s, ", Date().timeIntervalSince(t)) + (s?.appName ?? "–"))]
         // Hearing, reading and answering leave the settings in front; only work in the other window needs that window.
         out.append(CheckResult(name: "Settings stay in front while reading", ok: Front.isOwn && w.isKeyWindow, detail: NSWorkspace.shared.frontmostApplication?.localizedName ?? "–"))
+        if AXScreen.canSee {
+            let p = await screen.picture(window: false)
+            out.append(CheckResult(name: "The picture is taken with the settings in front", ok: p != nil && Front.isOwn, detail: "\((p?.count ?? 0) / 1024) KB"))
+        }
         if let s, let f = s.elements.first(where: { $0.multiline }) {
             let r = await screen.perform(.replace(f.id, "Hello from below."), on: s)
             let e = await screen.current?.refs[f.id]?.element, now = e.flatMap { AX.string($0, kAXValueAttribute) } ?? "–"

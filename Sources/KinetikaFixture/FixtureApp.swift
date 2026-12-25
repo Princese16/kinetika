@@ -11,6 +11,7 @@ import SwiftUI
 
 final class Delegate: NSObject, NSApplicationDelegate {
     private var blind: NSWindow?
+    private var extra: NSWindow?
     private var mouse: MouseWindow?
     private var sheet: SheetWindow?
     private var item: NSStatusItem?, itemFile = ""
@@ -48,7 +49,20 @@ final class Delegate: NSObject, NSApplicationDelegate {
             m.window.makeKeyAndOrderFront(nil)
             others.forEach { $0.orderOut(nil) }
         }
+        if CommandLine.arguments.contains("--extra") { attach() }
         NSApp.activate(ignoringOtherApps: true)
+    }
+    /// An invisible window attached to the main one and sticking out of it.
+    private func attach(_ tries: Int = 20) {
+        guard let main = NSApp.windows.first(where: { $0.title == "TestWindow" && $0.isVisible }) else {
+            if tries > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.attach(tries - 1) } }
+            return
+        }
+        let w = NSWindow(contentRect: CGRect(x: main.frame.maxX - 10, y: main.frame.minY - 50, width: 60, height: 60), styleMask: [.borderless], backing: .buffered, defer: false)
+        w.isOpaque = false; w.backgroundColor = .clear; w.ignoresMouseEvents = true
+        w.setAccessibilityElement(false)
+        main.addChildWindow(w, ordered: .above)
+        extra = w
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
 }

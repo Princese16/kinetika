@@ -34,15 +34,18 @@ public final class Anchor: @unchecked Sendable {
     let element: AXUIElement?
     let clip: AXUIElement?
     let fixed: [CGRect]
+    /// The place was found in the picture but belongs to this element: the drawing moves together with it.
+    let glue: (element: AXUIElement, frame: CGRect, clip: AXUIElement?)?
 
-    init(pid: pid_t, window: AXUIElement, pieces: [Piece] = [], element: AXUIElement? = nil, fixed: [CGRect] = []) {
+    init(pid: pid_t, window: AXUIElement, pieces: [Piece] = [], element: AXUIElement? = nil, fixed: [CGRect] = [], glue: AXUIElement? = nil) {
         self.pid = pid; self.window = window; self.pieces = pieces; self.element = element; self.fixed = fixed
+        self.glue = glue.flatMap { g in AX.frame(g).map { (g, $0, Self.scroller(g)) } }
         title = Self.name(window); frame = AX.frame(window) ?? .zero
         clip = element.flatMap(Self.scroller)
     }
 
     /// The place is known only from the picture: after scrolling or changing the page the drawing is no longer right.
-    public var isLoose: Bool { pieces.isEmpty && element == nil }
+    public var isLoose: Bool { pieces.isEmpty && element == nil && glue == nil }
 
     /// Numbers in the window (unread letters) change by themselves, so they are not compared.
     static func name(_ w: AXUIElement) -> String { (AX.string(w, kAXTitleAttribute) ?? "").filter { !$0.isNumber && $0 != "(" && $0 != ")" } }
@@ -57,6 +60,30 @@ public final class Anchor: @unchecked Sendable {
         return nil
     }
 
+    /// Whether something else is really seen at that place. When in doubt: no.
+    static func covered(_ e: AXUIElement, _ r: CGRect, _ pid: pid_t) -> Bool {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.3)
+        func parents(_ e: AXUIElement) -> [AXUIElement] {
+            var out = [e]
+            while out.count < 60, let up = AX.element(out[out.count - 1], kAXParentAttribute) { out.append(up) }
+            return out
+        }
+        var own: [AXUIElement]?
+        func other(_ p: CGPoint) -> Bool {
+            var hit: AXUIElement?
+            guard AXUIElementCopyElementAtPosition(app, Float(p.x), Float(p.y), &hit) == .success, let h = hit, !CFEqual(h, e), let f = AX.frame(h), f.contains(p) else { return false }
+            if own == nil { own = parents(e) }
+            guard !own!.contains(where: { CFEqual($0, h) }) else { return false }
+            let its = parents(h)
+            // A part of the element itself, such as a link in a long paragraph.
+            if its.contains(where: { CFEqual($0, e) }) { return false }
+            // The same button or the same message: they share a parent right above.
+            return !its.contains { x in own!.prefix(3).contains { CFEqual($0, x) } && (AX.frame(x)?.height ?? .infinity) < max(60, r.height * 3) }
+        }
+        return other(CGPoint(x: r.midX, y: r.midY)) && other(CGPoint(x: r.minX + r.width * 0.2, y: r.midY))
+    }
+
     public func check() -> Status {
         #if DEBUG
         if pid == getpid() { return .at(fixed) }
@@ -65,7 +92,12 @@ public final class Anchor: @unchecked Sendable {
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid, let w = AXScreen.window(pid), CFEqual(w, window), Self.name(window) == title else { return .hidden }
         if isLoose { return f == frame ? .at(fixed) : .gone }
         var rects: [CGRect] = []
-        if let element {
+        if let glue {
+            // Another size means that the text was laid out anew and the old places are no longer right.
+            guard let now = AX.frame(glue.element), abs(now.width - glue.frame.width) < 3, abs(now.height - glue.frame.height) < 3 else { return .gone }
+            rects = fixed.map { $0.offsetBy(dx: now.minX - glue.frame.minX, dy: now.minY - glue.frame.minY) }
+            if let c = glue.clip.flatMap(AX.frame) { rects = rects.filter { c.contains(CGPoint(x: $0.midX, y: $0.midY)) } }
+        } else if let element {
             guard let r = AX.frame(element) else { return .gone }
             rects = [r]
             if let clip, let c = AX.frame(clip) { rects = rects.filter { c.intersects($0) } }
@@ -85,6 +117,8 @@ public final class Anchor: @unchecked Sendable {
             rects = Lines.join(rects)
         }
         rects = rects.filter { f.intersects($0) }
+        // Pages say where the text would be even if it is hidden behind the message field or another part of the window.
+        if let e = glue?.element ?? element ?? pieces.first?.element { rects = rects.filter { !Self.covered(e, $0, pid) } }
         return rects.isEmpty ? .hidden : .at(rects)
     }
 }
@@ -104,6 +138,9 @@ extension AXScreen {
             let skip = marked[key, default: 0]
             marked[key] = skip + 1
             if let a = words(text, id: m.id, r, w, skip: skip) ?? (m.id == nil ? nil : words(text, id: nil, r, w, skip: skip)), let d = await settled(m.shape, a) { return d }
+            // The app does not say where its words are (Discord, for example): the message is known, and this Mac reads the words in it.
+            if let d = await lined(m, text, id: m.id, r, w, skip: skip) { return d }
+            if m.id != nil, let d = await lined(m, text, id: nil, r, w, skip: skip) { return d }
         }
         if let id = m.id, let ref = r.refs[id], m.text == nil || Text.words(m.text!) == Text.words(ref.name) {
             if let d = await settled(m.shape, Anchor(pid: r.pid, window: w, element: ref.element)) { return d }
@@ -113,9 +150,11 @@ extension AXScreen {
             let same = r.refs.values.filter { $0.kind.clickable && Text.words($0.name) == Text.words(text) }
             if same.count == 1, let d = await settled(m.shape, Anchor(pid: r.pid, window: w, element: same[0].element)) { return d }
         }
-        if let text = m.text, let rects = await read(text, r) { return Drawing(shape: m.shape, rects: rects, anchor: Anchor(pid: r.pid, window: w, fixed: rects)) }
+        if let text = m.text, let rects = await read(text, r) { return Drawing(shape: m.shape, rects: rects, anchor: Anchor(pid: r.pid, window: w, fixed: rects, glue: owner(rects, r))) }
         if let q = m.box.flatMap(place) {
-            return Drawing(shape: m.shape, rects: [q], anchor: Anchor(pid: r.pid, window: w, fixed: [q]))
+            // The place of words taken from a picture of the whole screen is too rough, above all in a small window: the model has to give the words themselves.
+            if m.shape != .circle, m.shape != .arrow, !r.state.opaque, r.refs.values.filter({ $0.kind == .text }).count > 4, !Self.isPicture(at: CGPoint(x: q.midX, y: q.midY), r.pid) { return nil }
+            return Drawing(shape: m.shape, rects: [q], anchor: Anchor(pid: r.pid, window: w, fixed: [q], glue: owner([q], r)))
         }
         return nil
     }
@@ -138,12 +177,7 @@ extension AXScreen {
     }
 
     func words(_ text: String, id: Int?, _ r: Reading, _ w: AXUIElement, skip: Int) -> Anchor? {
-        let refs = (id.map { [$0] } ?? r.refs.keys.sorted()).compactMap { r.refs[$0] }.filter { $0.kind == .text || $0.kind == .field }
-        // The value is read again and uncensored: spaces and lines must match the real places.
-        let live = refs.compactMap { ref -> (AXUIElement, String)? in
-            guard AX.string(ref.element, kAXSubroleAttribute) != kAXSecureTextFieldSubrole else { return nil }
-            return (AX.string(ref.element, kAXValueAttribute) ?? AX.string(ref.element, kAXTitleAttribute)).map { (ref.element, $0) }
-        }
+        let live = texts(id, r)
         let hits = WordFinder.find(text, in: live.map(\.1), skip: skip)
         guard !hits.isEmpty else { return nil }
         var clips: [Int: AXUIElement?] = [:]
@@ -155,15 +189,77 @@ extension AXScreen {
         return Anchor(pid: r.pid, window: w, pieces: pieces)
     }
 
-    /// The place of the text in the picture of the active window. Read on this Mac.
-    func read(_ text: String, _ r: Reading) async -> [CGRect]? {
-        guard let (image, frame) = await windowImage(r) else { return nil }
+    /// The message or paragraph is known from the app, and this Mac reads the exact place of the words in it from a small piece of the picture.
+    /// `force`: for the self-check, as if the app gave no word positions.
+    func lined(_ m: Mark, _ text: String, id: Int?, _ r: Reading, _ w: AXUIElement, skip: Int, force: Bool = false) async -> Drawing? {
+        let live = texts(id, r), hits = WordFinder.find(text, in: live.map(\.1), skip: skip)
+        guard let first = hits.first, force || (AX.bounds(live[first.piece].0, first.range)?.width ?? 0) <= 0 else { return nil }
+        let e = live[first.piece].0, all = Set(hits.map(\.piece)).sorted().map { live[$0].0 }
+        // First scroll to the message itself if it is beyond the edge or covered by something.
+        guard await settled(m.shape, Anchor(pid: r.pid, window: w, element: e)) != nil else { return nil }
+        let area = all.compactMap(AX.frame).reduce(CGRect.null) { $0.union($1) }
+        guard !area.isNull, area.width > 1, area.height > 1 else { return nil }
+        // Which of the same words in the same message it is.
+        var nth = 0
+        while nth < 20, let h = WordFinder.find(text, in: [live[first.piece].1], skip: nth).first, h.range.location < first.range.location { nth += 1 }
+        var rects = await read(text, r, in: area, skip: nth) ?? []
+        if rects.isEmpty {
+            // It could not be read: in a single line the place is calculated, a longer message is marked whole.
+            guard let f = AX.frame(e), all.count == 1 else { return nil }
+            let s = live[first.piece].1 as NSString, font: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 14)]
+            let whole = s.size(withAttributes: font).width, last = hits[hits.count - 1].range
+            if f.height < 30, whole > 0 {
+                let a = s.substring(to: first.range.location).size(withAttributes: font).width, b = s.substring(to: last.location + last.length).size(withAttributes: font).width
+                rects = [CGRect(x: f.minX + f.width * a / whole, y: f.minY, width: f.width * (b - a) / whole, height: f.height)]
+            } else { rects = [f] }
+        }
+        let a = Anchor(pid: r.pid, window: w, fixed: rects, glue: e)
+        guard case .at(let now) = a.check() else { return nil }
+        return Drawing(shape: m.shape, rects: now, anchor: a)
+    }
+
+    private func texts(_ id: Int?, _ r: Reading) -> [(AXUIElement, String)] {
+        let refs = (id.map { [$0] } ?? r.refs.keys.sorted()).compactMap { r.refs[$0] }.filter { $0.kind == .text || $0.kind == .field }
+        // The value is read again and uncensored: spaces and lines must match the real places.
+        return refs.compactMap { ref -> (AXUIElement, String)? in
+            guard AX.string(ref.element, kAXSubroleAttribute) != kAXSecureTextFieldSubrole else { return nil }
+            return (AX.string(ref.element, kAXValueAttribute) ?? AX.string(ref.element, kAXTitleAttribute)).map { (ref.element, $0) }
+        }
+    }
+
+    /// A small element that holds the place that was found: the drawing moves together with it.
+    private func owner(_ rects: [CGRect], _ r: Reading) -> AXUIElement? {
+        guard let q = rects.first, let e = Self.element(at: CGPoint(x: q.midX, y: q.midY), r.pid), let f = AX.frame(e), f.height < r.window.height * 0.6,
+              rects.allSatisfy({ f.insetBy(dx: -6, dy: -6).contains($0) }) else { return nil }
+        return e
+    }
+
+    static func element(at p: CGPoint, _ pid: pid_t) -> AXUIElement? {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.4)
+        var hit: AXUIElement?
+        return AXUIElementCopyElementAtPosition(app, Float(p.x), Float(p.y), &hit) == .success ? hit : nil
+    }
+
+    private static func isPicture(at p: CGPoint, _ pid: pid_t) -> Bool {
+        guard let e = element(at: p, pid) else { return true }
+        return ["AXImage", "AXCanvas"].contains(AX.string(e, kAXRoleAttribute) ?? "")
+    }
+
+    /// The place of the text in the picture of the active window, or only in `part` of it. Read on this Mac.
+    func read(_ text: String, _ r: Reading, in part: CGRect? = nil, skip: Int = 0) async -> [CGRect]? {
+        guard var (image, frame) = await windowImage(r) else { return nil }
+        if let part {
+            let k = CGFloat(image.width) / frame.width, q = part.insetBy(dx: -6, dy: -4).intersection(frame)
+            guard !q.isNull, q.width > 4, q.height > 4, let cut = image.cropping(to: CGRect(x: (q.minX - frame.minX) * k, y: (q.minY - frame.minY) * k, width: q.width * k, height: q.height * k)) else { return nil }
+            image = cut; frame = q
+        }
         let q = VNRecognizeTextRequest()
         q.recognitionLevel = .accurate
         q.usesLanguageCorrection = false
         try? VNImageRequestHandler(cgImage: image).perform([q])
         let lines = (q.results ?? []).compactMap { $0.topCandidates(1).first }
-        let hits = WordFinder.find(text, in: lines.map(\.string), loose: true)
+        let hits = WordFinder.find(text, in: lines.map(\.string), skip: skip, loose: true)
         let rects = hits.compactMap { h -> CGRect? in
             let t = lines[h.piece]
             guard let range = Range(h.range, in: t.string), let b = try? t.boundingBox(for: range)?.boundingBox else { return nil }
@@ -181,6 +277,15 @@ extension AXScreen {
         guard let w = content.windows.filter({ $0.owningApplication?.processID == r.pid }).min(by: { far($0) < far($1) }), far(w) < 40 else { return nil }
         let c = SCStreamConfiguration()
         c.width = Int(w.frame.width * 2); c.height = Int(w.frame.height * 2); c.showsCursor = false
+        // Only this window is cut out of the display. A picture of the window itself takes in its invisible extra windows too (Discord has one):
+        // the picture shrinks, and every place in it is shifted.
+        if let d = content.displays.first(where: { $0.frame.insetBy(dx: -1, dy: -1).contains(w.frame) }) {
+            c.sourceRect = w.frame.offsetBy(dx: -d.frame.minX, dy: -d.frame.minY)
+            if let i = try? await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(display: d, including: [w]), configuration: c) { return (i, w.frame) }
+            c.sourceRect = .zero
+        }
+        c.ignoreShadowsSingleWindow = true
+        c.includeChildWindows = false
         return (try? await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(desktopIndependentWindow: w), configuration: c)).map { ($0, w.frame) }
     }
 
@@ -188,7 +293,7 @@ extension AXScreen {
     public func picture(window: Bool) async -> Data? {
         // The window of an app that does not show its buttons was already photographed while reading.
         if window, let b = blind { shot = b.frame; return NSBitmapImageRep(cgImage: b.image).representation(using: .jpeg, properties: [.compressionFactor: 0.85]) }
-        guard Self.canSee, let r = current, !Risk.isForbidden(bundleID: r.state.bundleID), NSWorkspace.shared.frontmostApplication?.processIdentifier == r.pid,
+        guard Self.canSee, let r = current, !Risk.isForbidden(bundleID: r.state.bundleID), Front.working()?.processIdentifier == r.pid,
               let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true) else { return nil }
         let at = r.window.isReal && r.window.width > 1 ? CGPoint(x: r.window.midX, y: r.window.midY) : .zero
         guard let d = content.displays.first(where: { $0.frame.contains(at) }) ?? content.displays.first else { return nil }
@@ -236,6 +341,21 @@ extension Drawing {
 #endif
 
 extension AXScreen {
+    /// For the self-check: the real place of a word and the one found by reading the picture.
+    func lineCheck(_ text: String) async -> (CGRect, CGRect, Double)? {
+        guard (try? await snapshot()) != nil, let r = current, let w = Self.window(r.pid), case .at(let real)? = words(text, id: nil, r, w, skip: 0)?.check() else { return nil }
+        let t = Date()
+        guard let d = await lined(Mark(.underline, text: text), text, id: nil, r, w, skip: 0, force: true), let a = real.first, let b = d.rects.first else { return nil }
+        return (a, b, Date().timeIntervalSince(t) * 1000)
+    }
+
+    /// For the self-check: whether the text counts as covered at the place of a button and at its own place.
+    func coverCheck(_ text: String, over button: String) -> (Bool, Bool)? {
+        guard let r = current, let w = Self.window(r.pid), let p = words(text, id: nil, r, w, skip: 0)?.pieces.first, let own = AX.bounds(p.element, p.range),
+              let b = r.refs.values.first(where: { $0.kind.clickable && Text.words($0.name) == Text.words(button) }).flatMap({ AX.frame($0.element) }) else { return nil }
+        return (Anchor.covered(p.element, b, r.pid), Anchor.covered(p.element, own, r.pid))
+    }
+
     /// For development: why the text is found or not.
     public func explain(_ text: String) async -> String {
         guard let s = try? await snapshot(), let r = current, let w = Self.window(r.pid) else { return "no window" }

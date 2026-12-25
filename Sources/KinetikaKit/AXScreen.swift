@@ -257,7 +257,7 @@ public actor AXScreen: Screen {
             return .stale(L("Another app is in front now."))
         }
         if case .mark(let m) = action {
-            guard let d = await locate(m), let f = d.rects.first else { return .failed("This text or element was not found on the visible screen.") }
+            guard let d = await locate(m), let f = d.rects.first else { return .failed("This text or element was not found on the visible screen, so nothing was drawn. It may be hidden behind another part of the window or further up or down: bring it into view with find and its exact words, then draw again. Give words as text or id; a place from the picture (at) is only for pictures and areas, not for words.") }
             // The pointer does not visit many drawings one by one: that would take too long.
             if marked.values.reduce(0, +) <= 8 { await point(Cue(text: action.brief(on: state), at: m.shape == .underline ? CGPoint(x: f.minX, y: f.maxY + 2) : CGPoint(x: f.midX, y: f.maxY + 6))) }
             if Task.isCancelled { return .stale("Stopped.") }
