@@ -574,6 +574,8 @@ public struct Engine: Sendable {
         /// A long job: when to finish. nil: an ordinary task.
         var until: Date?
         var goal = "", notes = self.notes, asked = 0, checked = false, hurried = false, boost = false, eased = false
+        /// Whether this job needs pages read to the end: the model decides from the request.
+        var reads = true
         var trail = Trail(), pushed = 0, written = false, unwritten = 0, typed = 0, refusals = 0, reviewed = false, desk: ScreenState?, tenacity = 0
         let hush = Background.wanted(request)
         /// Teaching step by step, pointing with the mouse, a picture from the camera.
@@ -634,7 +636,8 @@ public struct Engine: Sendable {
                 if home == nil { home = (state.appName, state.bundleID) }
                 trail.add(state)
                 // A new page is scrolled to the bottom and read whole, not only what is visible at the top.
-                if left() > Patience.wrapUp, let page = trail.fresh(state) {
+                let next = trail.fresh(state)
+                if reads, left() > Patience.wrapUp, let page = next {
                     await report(.thinking(L("Reading the page")))
                     if let text = await read() {
                         trail.finished(page, text)
@@ -873,7 +876,7 @@ public struct Engine: Sendable {
                         continue
                     }
                     // It was asked to write into a table and there is nothing in it yet: "done" cannot be said.
-                    if Sheet.wanted(request), !written, typed < 4, unwritten < 2, !notes.table.isEmpty, left() > 20, !(until != nil && trail.shallow && pushed < 3) {
+                    if Sheet.wanted(request), !written, typed < 4, unwritten < 2, !notes.table.isEmpty, left() > 20, !(until != nil && reads && trail.shallow && pushed < 3) {
                         unwritten += 1
                         history.append("Not finished: the user wants the result in the spreadsheet, and nothing has been written there in this job. Go to the spreadsheet now (its tab may already be open), click the first empty cell of the grid and use fill with text=null, which writes the whole table from your notes. Only if it is truly impossible, say in one short sentence what stops you.")
                         continue
@@ -888,7 +891,7 @@ public struct Engine: Sendable {
                     // If it was reviewed before writing and is already written, it is not checked a second time.
                     if until != nil, !checked, !(reviewed && written), left() > 45 {
                         // The headlines of a search are not enough: the source is the page itself.
-                        if trail.shallow, pushed < 3, left() > 90 {
+                        if reads, trail.shallow, pushed < 3, left() > 90 {
                             pushed += 1
                             history.append("Not finished: you only looked at search results\(trail.read.isEmpty ? "" : " and one site"), \(trail.whole.count) page(s) read to the end. Open the actual pages of different sites, read them, note the facts with the address, and then answer. Only if the user wanted just this one site or page, send done=true again.")
                             continue
@@ -952,8 +955,10 @@ public struct Engine: Sendable {
                     case .taken(let d): photo = d; photoLeft = 4; history.append(Camera.note)
                     case .none(let why): photo = nil; history.append("There is no photo: " + why)
                     }
-                case .long(let b, let hidden):
+                case .long(let b, let hidden, let text):
                     talked = true
+                    if until != nil, !hidden, text != reads { reads = text; history.append(text ? "From now on every new page is read to its end." : "From now on pages are not read through. Go straight for the thing itself."); break }
+                    if !hidden { reads = text }
                     if until != nil { history.append("The long job is already running. Go on."); break }
                     goal = b.isEmpty ? request : b
                     if hidden || hush { return await background(goal) ? Outcome(ok: true, message: "", quiet: true) : Outcome(ok: false, message: Background.refusal) }
@@ -985,7 +990,7 @@ public struct Engine: Sendable {
                 if case .lines(let q) = p.action { history.append("What was written there (\(PlannerWire.quote(q))): " + readback(q)); clean = false; continue }
                 // What is missing is checked before writing and not after it: otherwise it would have to be rewritten.
                 // If enough was read and nothing is missing, there is no extra thinking: write at once.
-                if until != nil, p.action.isFill, !reviewed, left() > Patience.wrapUp, !trail.whole.isEmpty, trail.shallow || notes.lacks {
+                if until != nil, reads, p.action.isFill, !reviewed, left() > Patience.wrapUp, !trail.whole.isEmpty, trail.shallow || notes.lacks {
                     reviewed = true; checked = true; cause = "review before writing"; tier = .deep; boost = true
                     history.append(trail.shallow ? "Not written yet: you have read only \(trail.whole.count) page(s) to the end. Read more pages of different sites first, unless the user wanted just this one, and then fill."
                                    : "Not written yet. Look at your notes once: is every wish of the user covered, does any \"?\" or doubt need one more quick look at another page? Do that now, correct the notes, and then fill once. If all is ready, send the same fill again.")

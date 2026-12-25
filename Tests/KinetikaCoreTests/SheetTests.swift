@@ -46,6 +46,31 @@ final class ReadingScreen: Screen, @unchecked Sendable {
         #expect(p.prompts.contains { $0.contains("2 page(s) read to the end") })
     }
 
+    /// When a clip is wanted, pages are not read to the end and nothing pushes for it; after a change of mind they are read.
+    @Test func thingsAreFoundWithoutReading() async throws {
+        let u = { (s: String) in say("", a: act("url", s)) }
+        let pages = { [self] in [page("https://start.example/"), page("https://a.example/1"), page("https://b.example/2")] }
+        let p = ShakyPlanner([say("", a: act("long", "Find a clip", id: 2)), u("https://a.example/1"), u("https://b.example/2"), say("Here", done: true), say("Here", done: true)])
+        let s = ReadingScreen(FakeScreen(pages()))
+        var e = Engine(screen: s, decider: nil, planner: p, apps: apps, browsers: ["com.apple.Safari"], now: { "" }, approve: { _ in false }, report: { _ in })
+        e.caution = .vital
+        #expect(try await e.run("Find me a good clip for editing").message == "Here")
+        #expect(s.read.isEmpty); #expect(!p.prompts.contains { $0.contains("only looked at search results") })
+
+        let q = ShakyPlanner([say("", a: act("long", "x", id: 2)), u("https://a.example/1"), say("", a: act("long", "x")), u("https://b.example/2")] + (0..<6).map { _ in say("Here", done: true) })
+        let z = ReadingScreen(FakeScreen(pages()))
+        var e2 = Engine(screen: z, decider: nil, planner: q, apps: apps, browsers: ["com.apple.Safari"], now: { "" }, approve: { _ in false }, report: { _ in })
+        e2.caution = .vital
+        _ = try await e2.run("Find and compare everything about these things")
+        #expect(z.read.contains("https://b.example/2"))
+    }
+
+    @Test func endlessPagesAreNotReadThrough() {
+        var t = Trail(); _ = t.fresh(page("https://start.example/"))
+        #expect(t.fresh(page("https://www.youtube.com/watch?v=1")) == nil && t.fresh(page("https://www.tiktok.com/@a")) == nil)
+        #expect(t.fresh(page("https://netflix.com/a")) != nil && t.fresh(page("https://a.example/1")) != nil)
+    }
+
     @Test func toolsAreNotScrolled() {
         for u in ["https://mail.google.com/mail/u/0/", "https://x-my.sharepoint.com/a", "https://excel.cloud.microsoft/", "https://docs.google.com/spreadsheets/d/1"] { #expect(Trail.isTool(page(u)), "\(u)") }
         #expect(!Trail.isTool(page("https://www.shop.example/a")))

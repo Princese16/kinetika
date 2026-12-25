@@ -211,7 +211,7 @@ public enum Action: Equatable, Sendable {
     /// Asks the user briefly and waits for the answer.
     case ask(String)
     /// Starts a long job: many steps until the set time ends. `background`: in the background, without taking the screen.
-    case long(String, background: Bool)
+    case long(String, background: Bool, reads: Bool = true)
     /// Turns on the camera so that the user can show a sheet or an object. `save`: the picture stays on the desktop.
     case camera(save: Bool)
     /// What the user wants to do with the job itself: pause it, go back to a shelved one or drop it.

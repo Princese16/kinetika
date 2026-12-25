@@ -144,6 +144,11 @@ struct Trail {
         let h = URLComponents(string: s.url)?.host?.lowercased() ?? ""
         return Risk.isOffice(s) || ["mail.", "drive.", "calendar.", "outlook.", "web.whatsapp.", "discord.", "messenger.", "chatgpt.", "claude.", "gemini.", "accounts.", "login."].contains { h.hasPrefix($0) || h.contains("." + $0) }
     }
+    /// Videos and streams: further down there are only comments and ever new offers, and there is no end.
+    static func isEndless(_ url: String) -> Bool {
+        let h = URLComponents(string: url)?.host?.lowercased() ?? ""
+        return ["youtube.com", "youtu.be", "tiktok.com", "instagram.com", "facebook.com", "x.com", "twitter.com", "pinterest.com", "twitch.tv", "vimeo.com"].contains { h == $0 || h.hasSuffix("." + $0) }
+    }
     static func key(_ s: ScreenState) -> String? {
         guard s.url.hasPrefix("http"), let c = URLComponents(string: s.url), let h = c.host else { return nil }
         return h + c.path + (c.query.map { "?" + $0 } ?? "")
@@ -152,7 +157,7 @@ struct Trail {
     mutating func fresh(_ s: ScreenState) -> String? {
         guard let k = Self.key(s) else { if start == nil { start = "" }; return nil }
         if start == nil { start = k }
-        guard k != start, !tools.contains(k), !whole.contains(k), whole.count < 30, !Self.isSearch(s.url), !Self.isTool(s) else { return nil }
+        guard k != start, !tools.contains(k), !whole.contains(k), whole.count < 30, !Self.isSearch(s.url), !Self.isTool(s), !Self.isEndless(s.url) else { return nil }
         return k
     }
     /// This is where we write, so it is not read.
