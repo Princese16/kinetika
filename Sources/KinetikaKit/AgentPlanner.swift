@@ -145,7 +145,7 @@ final class AgentSession: @unchecked Sendable {
     func start() async throws {
         // File and terminal abilities are not offered: the program cannot ask us for them.
         let r = try await call("initialize", ["protocolVersion": 1, "clientCapabilities": ["fs": ["readTextFile": false, "writeTextFile": false], "terminal": false] as [String: Any],
-                                              "clientInfo": ["name": "kinetika", "title": "Kinetika", "version": "0.1"]])
+                                              "clientInfo": ["name": "kinetika", "title": "Kinetika", "version": "0.1.1"]])
         sees = ((r["agentCapabilities"] as? [String: Any])?["promptCapabilities"] as? [String: Any])?["image"] as? Bool ?? false
         // Grok wants to be told that the existing sign-in will be used. Other ways are not offered because they would open a browser.
         if who == .grok {

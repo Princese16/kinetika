@@ -1188,5 +1188,13 @@ Default
 = Alapértelmezett
 {0} declined to answer.
 = A(z) {0} nem volt hajlandó válaszolni.
+Kinetika was updated, but macOS still keeps the permission of the old version. System Settings → Privacy & Security → Accessibility: select Kinetika and press −. Then press Allow in Kinetika's settings and turn it on in the list.
+= A Kinetika frissült, de a macOS még a régi verzió engedélyét őrzi. Rendszerbeállítások → Adatvédelem és biztonság → Kisegítő lehetőségek: jelöld ki a Kinetikát, és nyomd meg a − gombot. Utána a Kinetika beállításaiban nyomd meg az „Engedélyezés” gombot, és kapcsold be a listában.
+Click here, then {0}
+= Kattints ide, majd: {0}
+Find Kinetika in this list
+= Keresd meg a Kinetikát ebben a listában
+Select Kinetika in this list, then press −
+= Jelöld ki a Kinetikát ebben a listában, majd −
 """#
 }

@@ -53,7 +53,7 @@ public actor ScreenWatch {
     }
 
     @discardableResult private func look(learn: Bool = true) async -> Bool {
-        guard AXScreen.canSee, !IsSecureEventInputEnabled(), let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier, !Risk.isForbidden(bundleID: id),
+        guard AXScreen.canSee, !IsSecureEventInputEnabled(), let app = Front.working(), let id = app.bundleIdentifier, !Risk.isForbidden(bundleID: id),
               app.processIdentifier != getpid(), let w = AXScreen.window(app.processIdentifier), let f = AX.frame(w), f.width > 60, f.height > 60 else { return false }
         if filter == nil || Date().timeIntervalSince(filter!.2) > 3 || !filter!.1.contains(CGPoint(x: f.midX, y: f.midY)) {
             guard let content = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true),

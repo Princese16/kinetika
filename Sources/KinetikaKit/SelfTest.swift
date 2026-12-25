@@ -208,6 +208,13 @@ public enum SelfTest {
         guard await show() else { return [CheckResult(name: L("The settings window is not in the way"), ok: false, detail: "Could not open its own window.")] }
         let t = Date(), s = try? await screen.snapshot()
         var out = [CheckResult(name: L("The settings window is not in the way"), ok: s?.bundleID == bundleID, detail: String(format: "%.2f s, ", Date().timeIntervalSince(t)) + (s?.appName ?? "–"))]
+        // Hearing, reading and answering leave the settings in front; only work in the other window needs that window.
+        out.append(CheckResult(name: "Settings stay in front while reading", ok: Front.isOwn && w.isKeyWindow, detail: NSWorkspace.shared.frontmostApplication?.localizedName ?? "–"))
+        if let s, let f = s.elements.first(where: { $0.multiline }) {
+            let r = await screen.perform(.replace(f.id, "Hello from below."), on: s)
+            let e = await screen.current?.refs[f.id]?.element, now = e.flatMap { AX.string($0, kAXValueAttribute) } ?? "–"
+            out.append(CheckResult(name: "Work below the settings", ok: r == .done && !Front.isOwn && now == "Hello from below.", detail: "\(r) \(now)"))
+        }
         _ = await show()
         let closed = await screen.closeOwn()
         await Front.giveBack(patient: false)

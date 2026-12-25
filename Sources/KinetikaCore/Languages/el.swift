@@ -1188,5 +1188,13 @@ Default
 = Προεπιλογή
 {0} declined to answer.
 = Το {0} αρνήθηκε να απαντήσει.
+Kinetika was updated, but macOS still keeps the permission of the old version. System Settings → Privacy & Security → Accessibility: select Kinetika and press −. Then press Allow in Kinetika's settings and turn it on in the list.
+= Η Kinetika ενημερώθηκε, αλλά το macOS κρατά ακόμα την άδεια της παλιάς έκδοσης. Ρυθμίσεις συστήματος → Απόρρητο και ασφάλεια → Προσβασιμότητα: επίλεξε την Kinetika και πάτησε −. Μετά πάτησε «Να επιτρέπεται» στις ρυθμίσεις της Kinetika και ενεργοποίησέ την στη λίστα.
+Click here, then {0}
+= Κάνε κλικ εδώ, μετά {0}
+Find Kinetika in this list
+= Βρες την Kinetika σε αυτή τη λίστα
+Select Kinetika in this list, then press −
+= Επίλεξε την Kinetika σε αυτή τη λίστα και πάτησε −
 """#
 }

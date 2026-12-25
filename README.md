@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0DA894" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/version-0.1%20beta-orange" alt="Version 0.1 beta">
+  <img src="https://img.shields.io/badge/version-0.1.1%20beta-orange" alt="Version 0.1.1 beta">
   <img src="https://img.shields.io/badge/macOS-15%2B-black?logo=apple" alt="macOS 15 or later">
   <img src="https://img.shields.io/badge/Windows-planned-lightgrey" alt="Windows planned">
   <img src="https://img.shields.io/badge/Linux-planned-lightgrey" alt="Linux planned">
@@ -22,7 +22,7 @@
 Kinetika is a small helper that lives in your menu bar. You say or type what you want, and it does it on your screen: it reads the window in front, moves its own green pointer, presses buttons and types for you. Use your ChatGPT or another subscription, an API key, or a model that runs on your own Mac.
 
 > [!WARNING]
-> **This is beta 0.1, tested on one Mac so far.** It can misunderstand you or press the wrong thing. Watch what it does, and don't use it where a mistake would be costly.
+> **This is beta 0.1.1, tested on one Mac so far.** It can misunderstand you or press the wrong thing. Watch what it does, and don't use it where a mistake would be costly.
 
 ## Why it exists
 
@@ -42,11 +42,13 @@ You need a Mac with Apple silicon (M1 or later) and macOS 15 or later.
 2. Open Kinetika once. macOS says it cannot check the app, because it is not signed with an Apple Developer ID yet. Close that message.
 3. Go to *System Settings → Privacy & Security*, scroll down and press **Open Anyway**. You do this only once per version.
 
+**Updating:** from version 0.1.1 on, the permissions stay when you replace Kinetika with a newer version. Coming from 0.1, macOS keeps the permission of the old version, and Kinetika tells you so. Open *System Settings → Privacy & Security → Accessibility*, select Kinetika and press **−**. Then press **Allow** in Kinetika's settings and turn it on in the list. Switching it off and on is not enough.
+
 The only official downloads are on this repository's [releases page](https://github.com/Princese16/kinetika/releases). To check yours, compare `shasum -a 256 Kinetika-macOS.dmg` with `SHA256SUMS` there.
 
 **The first five minutes**
 
-1. A small hand appears in the menu bar. In the settings, press **Allow** next to *Permission to control this Mac* and turn Kinetika on in the list that opens.
+1. A small arrow appears in the menu bar. In the settings, press **Allow** next to *Permission to control this Mac* and turn Kinetika on in the list that opens.
 2. Press **Add AI** and connect at least one.
 3. If you want to talk, download the voice model (*Setup* → *Download*, about 1.3 GB). You can also only type.
 4. Press **⌥⇧ Space** (Option + Shift + Space) to turn Kinetika on or off.

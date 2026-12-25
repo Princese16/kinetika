@@ -28,7 +28,7 @@ struct SettingsView: View {
             }
 
             Section {
-                row(L("Permission to control this Mac"), ok: model.axTrusted, detail: model.axTrusted ? L("Granted") : L("Without it I can't see buttons or press them")) {
+                row(L("Permission to control this Mac"), ok: model.axTrusted, detail: model.axTrusted ? L("Granted") : model.staleTrust ? Trust.advice : L("Without it I can't see buttons or press them")) {
                     if !model.axTrusted { Button(L("Allow")) { model.requestAccessibility() } }
                 }
                 if !Lang.now.onMac {

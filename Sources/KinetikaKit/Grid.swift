@@ -105,6 +105,7 @@ extension AXScreen {
         guard let r = current, Risk.isOffice(r.state), !r.state.elements.contains(where: \.inDialog) else { return nil }
         guard let b = await board() else { return nil }
         if let k = known, k.place == b.place, !stale, !fresh, Date().timeIntervalSince(readAt) < 30 { return k }
+        if Front.isOwn, !(await Front.giveBack(to: b.pid)) { return nil }
         let t = Date()
         await beforeKeys()
         let active = here(b)

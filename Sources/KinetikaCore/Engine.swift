@@ -1396,6 +1396,13 @@ extension Action {
         default: return false
         }
     }
+    /// Whether the window being worked with has to be in front for this. If not, Kinetika's own settings stay where they are.
+    public var needsFront: Bool {
+        switch self {
+        case .wait, .clearMarks, .screenshot, .aside(.away), .aside(.left), .aside(.right), .aside(.up), .aside(.down), .aside(.mouse): return false
+        default: return !needsNoScreen || { if case .aside = self { true } else { false } }()
+        }
+    }
 }
 
 extension String {

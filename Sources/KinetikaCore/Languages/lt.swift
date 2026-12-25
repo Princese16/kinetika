@@ -1188,5 +1188,13 @@ Default
 = Numatytasis
 {0} declined to answer.
 = „{0}“ atsisakė atsakyti.
+Kinetika was updated, but macOS still keeps the permission of the old version. System Settings → Privacy & Security → Accessibility: select Kinetika and press −. Then press Allow in Kinetika's settings and turn it on in the list.
+= „Kinetika“ atnaujinta, bet „macOS“ dar laiko senos versijos leidimą. System Settings → Privacy & Security → Accessibility: pažymėk „Kinetika“ ir spausk −. Tada „Kinetikos“ nustatymuose spausk „Suteikti“ ir įjunk ją sąraše.
+Click here, then {0}
+= Spausk čia, tada „{0}“
+Find Kinetika in this list
+= Šiame sąraše rask „Kinetika“
+Select Kinetika in this list, then press −
+= Šiame sąraše pažymėk „Kinetika“ ir spausk −
 """#
 }

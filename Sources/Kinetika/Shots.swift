@@ -44,6 +44,9 @@ import SwiftUI
         for d in [Door.openai, .custom, .ollama, .claudePlan, .grokPlan, .copilotPlan, .googlePlan] { save(AddAI(model: m, door: d), dir + "/p-\(d.rawValue).png") }
         m.voice = .missing; m.second = .missing; m.axTrusted = false; m.claudeIn = false; m.chatgptIn = false; m.addedAIs = []; m.useCodex = false
         save(SettingsView(model: m, height: 3300), dir + "/s2.png")
+        UserDefaults.standard.set("an older version", forKey: "trustedVersion")
+        save(SettingsView(model: m, height: 900), dir + "/s3.png")
+        m.on = true; m.say(Trust.advice, bad: true, keep: true); scene(m, nil, dir + "/a8.png"); m.reply = nil
     }
 
     /// The bubble with sample text in a window beyond the edge of the screen: the user sees nothing.

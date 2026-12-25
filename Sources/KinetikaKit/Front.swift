@@ -1,15 +1,16 @@
 import AppKit
 import KinetikaCore
 
-/// Kinetika's own window (the settings) in front must not disturb the work: it makes room for the window below it.
+/// Kinetika's own window (the settings) in front must not disturb the work: the window below it is read,
+/// and it makes room only when something has to be done there.
 @MainActor public enum Front {
-    public static var isOwn: Bool { NSWorkspace.shared.frontmostApplication?.processIdentifier == getpid() }
+    public nonisolated static var isOwn: Bool { NSWorkspace.shared.frontmostApplication?.processIdentifier == getpid() }
 
     /// An ordinary window of Kinetika, not the bubble or the drawings.
     static var window: NSWindow? { NSApp?.windows.first { $0.isVisible && $0.styleMask.contains(.titled) && $0.canBecomeMain } }
 
     /// The app whose window is now the highest below Kinetika's window. If there is none, Finder.
-    static func beneath() -> NSRunningApplication? {
+    nonisolated static func beneath() -> NSRunningApplication? {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         for w in list {
             guard w[kCGWindowLayer as String] as? Int == 0, (w[kCGWindowAlpha as String] as? Double ?? 1) > 0,
@@ -21,6 +22,9 @@ import KinetikaCore
         return NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first
     }
 
+    /// The app the user works with: the one in front, or the one below Kinetika's own window.
+    public nonisolated static func working() -> NSRunningApplication? { isOwn ? beneath() : NSWorkspace.shared.frontmostApplication }
+
     /// Whether the user has just changed something in Kinetika's window: then the keyboard is not taken from it.
     private static var inUse: Bool {
         guard NSApp?.keyWindow?.styleMask.contains(.titled) == true else { return false }
@@ -28,13 +32,13 @@ import KinetikaCore
     }
 
     /// Brings the app the user worked with back to the front. false: it failed, or the user is still typing in Kinetika's window.
-    @discardableResult public static func giveBack(patient: Bool = true) async -> Bool {
+    @discardableResult public static func giveBack(to pid: pid_t? = nil, patient: Bool = true) async -> Bool {
         guard isOwn else { return true }
         if patient {
             let t = Date()
             while inUse, isOwn { if Task.isCancelled || Date().timeIntervalSince(t) > 30 { return false }; try? await Task.sleep(for: .milliseconds(150)) }
         }
-        guard isOwn, !Task.isCancelled, let app = beneath() else { return !isOwn }
+        guard isOwn, !Task.isCancelled, let app = pid.flatMap({ NSRunningApplication(processIdentifier: $0) }) ?? beneath() else { return !isOwn }
         NSApp?.yieldActivation(to: app)
         app.activate()
         for _ in 0..<12 { if !isOwn { return true }; try? await Task.sleep(for: .milliseconds(50)) }

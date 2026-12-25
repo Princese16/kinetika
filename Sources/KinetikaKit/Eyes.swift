@@ -118,7 +118,7 @@ extension AXScreen {
     func saveScreenshot(_ s: Shot = .screen, to folder: URL? = nil) async -> ActionResult {
         guard Self.canSee else { return .failed(L("I need permission to see the screen: allow it in Kinetika's settings.")) }
         guard let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true) else { return .failed(L("Taking the picture failed.")) }
-        let front = NSWorkspace.shared.frontmostApplication.flatMap { Self.window($0.processIdentifier) }.flatMap(AX.frame)
+        let front = Front.working().flatMap { Self.window($0.processIdentifier) }.flatMap(AX.frame)
         guard let d = content.displays.first(where: { d in front.map { d.frame.contains(CGPoint(x: $0.midX, y: $0.midY)) } ?? false }) ?? content.displays.first else { return .failed(L("I can't find the screen.")) }
         guard let want = await frame(s, d)?.intersection(d.frame).integral, !want.isNull, want.width > 8, want.height > 8 else { return .failed("That part was not found. Send look=true and give its place with at.") }
         let me = content.applications.filter { $0.processID == getpid() }

@@ -16,6 +16,8 @@ import SwiftUI
     private var rest = 0
     /// Flying or clicking: it must not step aside now.
     private var working = false
+    /// It shows the user a place: it must stay there even if it covers some text.
+    private var showsPlace = false
     private var settled = Date.distantPast
     private var guarding: Task<Void, Never>?
     private var writing: Task<Void, Never>?
@@ -34,6 +36,7 @@ import SwiftUI
 
     /// A task has begun. The pointer appears only when there is something to show on the screen.
     func begin() {
+        showsPlace = false
         turn += 1
         rest += 1
         active = true
@@ -114,6 +117,15 @@ import SwiftUI
         try? await Task.sleep(for: .milliseconds(110))
     }
 
+    /// Shows the user a place outside of any job, such as Kinetika's icon at the top, and later returns by itself.
+    func guide(_ text: String, to place: CGPoint, for seconds: Double = 7) async {
+        begin()
+        showsPlace = true
+        await show(Cue(text: text, at: Self.flip(place)))
+        guard active, look.shown else { return }
+        leave(after: seconds)
+    }
+
     func finish(ok: Bool) {
         guard active else { return }
         say(ok ? L("Done") : L("Failed"), ok ? .done : .bad)
@@ -190,7 +202,7 @@ import SwiftUI
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(450))
                 guard !Task.isCancelled, look.shown else { return }
-                if !working, !look.dot, Date().timeIntervalSince(settled) > 0.45 { await uncover() }
+                if !working, !showsPlace, !look.dot, Date().timeIntervalSince(settled) > 0.45 { await uncover() }
             }
         }
     }

@@ -1188,5 +1188,13 @@ Default
 = Типова
 {0} declined to answer.
 = {0}: відмова відповідати.
+Kinetika was updated, but macOS still keeps the permission of the old version. System Settings → Privacy & Security → Accessibility: select Kinetika and press −. Then press Allow in Kinetika's settings and turn it on in the list.
+= Kinetika оновилася, але macOS досі зберігає дозвіл старої версії. Системні параметри → Приватність і безпека → Доступність: вибери Kinetika і натисни −. Потім натисни «Дозволити» в параметрах Kinetika й увімкни її в списку.
+Click here, then {0}
+= Натисни тут, потім {0}
+Find Kinetika in this list
+= Знайди Kinetika в цьому списку
+Select Kinetika in this list, then press −
+= Вибери Kinetika в цьому списку й натисни −
 """#
 }

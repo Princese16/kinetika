@@ -26,7 +26,7 @@ import ScreenCaptureKit
         starting = true
         defer { starting = false }
         guard let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true) else { return L("Recording failed.") }
-        let front = NSWorkspace.shared.frontmostApplication, f = front.flatMap { AXScreen.window($0.processIdentifier) }.flatMap(AX.frame)
+        let front = Front.working(), f = front.flatMap { AXScreen.window($0.processIdentifier) }.flatMap(AX.frame)
         let filter: SCContentFilter
         if r.window {
             guard let front, let f, !Risk.isForbidden(bundleID: front.bundleIdentifier ?? "") else { return L("I found no window to record.") }

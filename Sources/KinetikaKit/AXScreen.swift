@@ -114,8 +114,6 @@ public actor AXScreen: Screen {
     public func closeOwn() async -> Bool { await Front.close() }
 
     public func snapshot() async throws -> ScreenState {
-        // Kinetika's own settings are in front: work with the window below them.
-        if await Front.isOwn { await Front.giveBack() }
         var r = try read()
         // Browsers build the tree only when asked, so wait the first time.
         if r.state.elements.count < 4, Self.isWebApp(r.state.bundleID) {
@@ -134,7 +132,8 @@ public actor AXScreen: Screen {
 
     func read() throws -> Reading {
         guard AXIsProcessTrusted() else { throw ScreenError.noPermission }
-        guard let front = NSWorkspace.shared.frontmostApplication else { throw ScreenError.noApp }
+        // Kinetika's own settings are in front: the window below them is read, and the settings stay where they are.
+        guard let front = Front.working() else { throw ScreenError.noApp }
         let top = popped == nil ? nil : overlay()
         if top == nil, let p = popped, Date().timeIntervalSince(p.at) > 4 { popped = nil }
         let over = top.flatMap { $0.pid == front.processIdentifier && $0.menu == nil ? nil : $0 }
@@ -211,6 +210,7 @@ public actor AXScreen: Screen {
     // MARK: Actions
 
     public func perform(_ action: Action, on state: ScreenState) async -> ActionResult {
+        if Front.isOwn, action.needsFront, !(await Front.giveBack(to: current?.pid)) { return Task.isCancelled ? .stale("Stopped.") : .failed(L("My settings are in front. Close them and say it again.")) }
         let r = await act(action, on: state)
         if r == .done { touched(action, on: state) }
         return r
@@ -245,7 +245,7 @@ public actor AXScreen: Screen {
             } else { await aside(to) }
             return .done
         case .screenshot(let s):
-            if s != .screen, let r = current, NSWorkspace.shared.frontmostApplication?.processIdentifier != r.pid { return .stale(L("Another app is in front now.")) }
+            if s != .screen, let r = current, Front.working()?.processIdentifier != r.pid { return .stale(L("Another app is in front now.")) }
             await point(Cue(text: action.brief(on: state)))
             return await saveScreenshot(s)
         default: break

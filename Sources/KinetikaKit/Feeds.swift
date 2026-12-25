@@ -28,7 +28,7 @@ public actor Feeds {
 
     /// What is open in this app now. nil: there is no such app or window, or it may not be read.
     public func place(_ name: String?) -> FeedPlace? {
-        let app = name.flatMap { n in Lookout.apps().filter { Rule.same(n, $0.localizedName ?? "") }.max { !$0.isActive && $1.isActive } } ?? (name == nil ? NSWorkspace.shared.frontmostApplication : nil)
+        let app = name.flatMap { n in Lookout.apps().filter { Rule.same(n, $0.localizedName ?? "") }.max { !$0.isActive && $1.isActive } } ?? (name == nil ? Front.working() : nil)
         guard let app, app.processIdentifier != getpid(), let title = app.localizedName, !Risk.isForbidden(bundleID: app.bundleIdentifier ?? "") else { return nil }
         let root = Self.root(app)
         guard let w = Self.windows(root).first else { return nil }

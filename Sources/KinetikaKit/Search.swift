@@ -67,6 +67,7 @@ extension AXScreen {
     /// nil: this is not a browser page.
     public func readThrough() async -> [String]? {
         guard let r = current, var web = r.web, r.window.isReal, let w = Self.window(r.pid) else { return nil }
+        if Front.isOwn, !(await Front.giveBack(to: r.pid)) { return nil }
         let area = area(nil, r), begun = Date()
         func front() -> Bool { !Task.isCancelled && NSWorkspace.shared.frontmostApplication?.processIdentifier == r.pid }
         /// The same page although a "#part" may change at the end of the address.

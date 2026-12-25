@@ -66,7 +66,23 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
     var userBusy = Date.distantPast
     // State
     @Published var voice: Voice = SpeechEngine.downloaded ? .loading : .missing
-    @Published var axTrusted = AXIsProcessTrusted()
+    @Published var axTrusted = AXIsProcessTrusted() { didSet { if axTrusted != oldValue { noteTrust() } } }
+    /// The permission in the list belongs to an older version of Kinetika.
+    var staleTrust: Bool { Trust.isStale(trusted: axTrusted, known: UserDefaults.standard.string(forKey: "trustedVersion"), current: Self.identity) }
+    /// How macOS recognises this version when it checks a permission.
+    static let identity: String? = {
+        var me: SecCode?, still: SecStaticCode?, r: SecRequirement?, text: CFString?
+        guard SecCodeCopySelf([], &me) == errSecSuccess, let me, SecCodeCopyStaticCode(me, [], &still) == errSecSuccess, let still,
+              SecCodeCopyDesignatedRequirement(still, [], &r) == errSecSuccess, let r, SecRequirementCopyString(r, [], &text) == errSecSuccess else { return nil }
+        return text as String?
+    }()
+    private func noteTrust() {
+        let d = UserDefaults.standard
+        if AXIsProcessTrusted(), let v = Self.identity {
+            if d.string(forKey: "trustedVersion") != v { d.set(v, forKey: "trustedVersion") }
+            if reply?.text == Trust.advice || reply?.text == ScreenError.noPermission.localizedDescription { reply = nil }
+        } else if d.string(forKey: "trustedVersion") == nil, d.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?.isEmpty ?? true { d.set(Trust.new, forKey: "trustedVersion") }
+    }
     @Published var claudeIn = false
     @Published var chatgptIn = false
     @Published var checkingLogins = false
@@ -214,6 +230,7 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
     private var lastLearned: (request: String, at: Date)?
 
     init() {
+        noteTrust()
         pointer.home = { [weak self] in self?.blobCenter() }
         pointer.out = { [weak self] in self?.away = $0 }
         let catalog = self.catalog
@@ -283,6 +300,53 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
         readingReply = false
         reply = Reply(text: text, bad: bad, keep: keep, turn: now.turn)
         scheduleFade()
+        if Waymark.isAboutSettings(text) { showWhereSettingsAre() }
+    }
+
+    /// The middle of Kinetika's icon at the top of the screen; nil: it cannot be seen now.
+    var iconPlace: () -> CGPoint? = { nil }
+    private var waymark: Task<Void, Never>?
+
+    /// The pointer flies to the icon at the top: the settings open from there.
+    private func showWhereSettingsAre() {
+        waymark?.cancel()
+        waymark = Task {
+            // The bubble first appears, and an ending job says its "failed".
+            try? await Task.sleep(for: .seconds(1.8))
+            guard !Task.isCancelled, on, !busy, let p = iconPlace() else { return }
+            await pointer.guide(L("Click here, then \(L("Settings…"))"), to: p)
+        }
+    }
+
+    /// The list in System Settings opens later, when the user agrees to it, so it is waited for.
+    /// Without the permission its buttons cannot be seen, only where the window is: the pointer shows the list, not the row.
+    private func showInSystemSettings() {
+        waymark?.cancel()
+        let text = staleTrust ? L("Select Kinetika in this list, then press −") : L("Find Kinetika in this list")
+        waymark = Task {
+            for _ in 0..<60 {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, !busy, !AXIsProcessTrusted() else { return }
+                guard let w = Self.systemSettings() else { continue }
+                try? await Task.sleep(for: .seconds(0.8))
+                guard !Task.isCancelled, !busy else { return }
+                let r = Self.systemSettings() ?? w
+                await pointer.guide(text, to: CGPoint(x: r.minX + min(r.width * 0.62, 460), y: r.midY), for: 10)
+                return
+            }
+        }
+    }
+
+    /// The window of System Settings when it is in front, in Cocoa coordinates.
+    private static func systemSettings() -> CGRect? {
+        guard let app = NSWorkspace.shared.frontmostApplication, app.bundleIdentifier == "com.apple.systempreferences",
+              let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return nil }
+        for w in all where w[kCGWindowOwnerPID as String] as? pid_t == app.processIdentifier && w[kCGWindowLayer as String] as? Int == 0 {
+            guard let b = w[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: b), r.width > 400, r.height > 300 else { continue }
+            let top = Pointer.flip(CGPoint(x: r.minX, y: r.maxY))
+            return CGRect(origin: top, size: r.size)
+        }
+        return nil
     }
 
     /// The longer the text, the longer it is visible: 6 to 15 s.
@@ -328,7 +392,7 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
         showPanel(true)
         on = true
         watchRules()
-        if !axTrusted { say(ScreenError.noPermission.localizedDescription, bad: true, keep: true) }
+        if !axTrusted { say(staleTrust ? Trust.advice : ScreenError.noPermission.localizedDescription, bad: true, keep: true) }
         // Without a voice the bubble needs a field to type in.
         if useVoice, voice != .missing { startMic(); if write { startTyping() } } else { startTyping() }
         let p = planner
@@ -815,7 +879,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         switch Instant.parse(t, apps: catalog.names, isBrowser: inBrowser, browser: catalog.browser) { case nil, .clickNamed?: false; default: true }
     }
 
-    private var inBrowser: Bool { NSWorkspace.shared.frontmostApplication?.bundleIdentifier.map(catalog.browsers.contains) ?? false }
+    private var inBrowser: Bool { Front.working()?.bundleIdentifier.map(catalog.browsers.contains) ?? false }
 
     // MARK: The task
 
@@ -1359,7 +1423,9 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
 
     func requestAccessibility() {
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        if staleTrust { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!) }
         axTrusted = AXIsProcessTrusted()
+        if !axTrusted { showInSystemSettings() }
     }
 
     func requestSight() {

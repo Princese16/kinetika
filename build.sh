@@ -7,8 +7,8 @@
 #   KINETIKA_SIGN_IDENTITY="My Certificate" ./build.sh
 set -eu
 cd "$(dirname "$0")"
-VERSION=0.1
-BUILD=${KINETIKA_BUILD:-1}
+VERSION=0.1.1
+BUILD=${KINETIKA_BUILD:-2}
 ID=${KINETIKA_SIGN_IDENTITY:--}
 [ "$(uname -m)" = arm64 ] || { echo "Kinetika needs a Mac with Apple silicon." >&2; exit 1; }
 

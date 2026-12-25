@@ -60,6 +60,11 @@ private final class PanelHost: NSHostingView<PanelView> {
         model.languageChanged = { NSApp.mainMenu = Self.editMenu() }
         model.showPanel = { [weak self] in self?.show($0) }
         model.openSettings = { [weak self] in self?.openSettings() }
+        model.iconPlace = { [weak self] in
+            // On a full screen or behind the camera there is no icon to point at.
+            guard let i = self?.item?.button?.window?.frame, i.width > 0, NSScreen.screens.contains(where: { $0.frame.contains(CGPoint(x: i.midX, y: i.midY)) }) else { return nil }
+            return CGPoint(x: i.midX, y: i.minY + i.height * 0.3)
+        }
         model.releaseKeyboard = { [weak self] in self?.releaseKeyboard() }
         model.takeKeyboard = { [weak self] in self?.takeKeyboard() }
         model.blobMoved = { [weak self] in self?.dropped() }
@@ -72,7 +77,7 @@ private final class PanelHost: NSHostingView<PanelView> {
             guard let self else { return }
             if self.model.hotkey != current { current = self.model.hotkey; self.model.hotkeyFailed = !HotkeyCenter.shared.register(current) }
             self.fit()
-            self.item.button?.image = NSImage(systemSymbolName: self.model.on ? "hand.point.up.left.fill" : "hand.point.up.left", accessibilityDescription: "Kinetika")
+            self.item.button?.image = self.model.on ? BarIcon.on : BarIcon.off
         }.store(in: &bag)
         watchInput()
         if !model.axTrusted || model.voice == .missing { openSettings() }
@@ -340,7 +345,7 @@ private final class PanelHost: NSHostingView<PanelView> {
 
     private func makeMenu() {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "hand.point.up.left", accessibilityDescription: "Kinetika")
+        item.button?.image = BarIcon.off
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu

@@ -128,7 +128,7 @@ final class CodexSession: @unchecked Sendable {
     func stop() { process.stop() }
 
     func start() async throws {
-        _ = try await call("initialize", ["clientInfo": ["name": "kinetika", "title": "Kinetika", "version": "0.1"]])
+        _ = try await call("initialize", ["clientInfo": ["name": "kinetika", "title": "Kinetika", "version": "0.1.1"]])
         try process.send(["method": "initialized", "params": [String: Any]()])
         let status = try await call("mcpServerStatus/list", [:])
         for s in status["data"] as? [[String: Any]] ?? [] where !((s["tools"] as? [String: Any])?.isEmpty ?? true) {

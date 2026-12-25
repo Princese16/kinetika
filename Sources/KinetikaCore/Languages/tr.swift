@@ -1196,5 +1196,13 @@ Default
 = Varsayılan
 {0} declined to answer.
 = {0} yanıt vermeyi reddetti.
+Kinetika was updated, but macOS still keeps the permission of the old version. System Settings → Privacy & Security → Accessibility: select Kinetika and press −. Then press Allow in Kinetika's settings and turn it on in the list.
+= Kinetika güncellendi ama macOS hâlâ eski sürümün iznini tutuyor. Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik: Kinetika'yı seç ve − düğmesine bas. Sonra Kinetika ayarlarında “İzin ver”e bas ve listede aç.
+Click here, then {0}
+= Buraya tıkla, sonra {0}
+Find Kinetika in this list
+= Kinetika'yı bu listede bul
+Select Kinetika in this list, then press −
+= Bu listede Kinetika'yı seç, sonra −
 """#
 }
