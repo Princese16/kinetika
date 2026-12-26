@@ -210,8 +210,6 @@ Type here
 = Buraya yaz
 Send to Kinetika
 = Kinetika'ya gönder
-Or say: “{0}”
-= Ya da şunu söyle: “{0}”
 No
 = Hayır
 Yes
@@ -1204,5 +1202,39 @@ Find Kinetika in this list
 = Kinetika'yı bu listede bul
 Select Kinetika in this list, then press −
 = Bu listede Kinetika'yı seç, sonra −
+Please confirm you want to delete this
+= Lütfen bunu silmek istediğini onayla
+Please confirm you want to send this
+= Lütfen bunu göndermek istediğini onayla
+Please confirm you want to post this
+= Lütfen bunu paylaşmak istediğini onayla
+Please confirm you want to pay for this
+= Lütfen bunu ödemek istediğini onayla
+Please confirm you want to do this
+= Lütfen bunu yapmak istediğini onayla
+To confirm, say “{0}”
+= Onaylamak için “{0}” de
+Working out what you mean…
+= Ne demek istediğini düşünüyorum…
+Erase the whole board?
+= Tüm tahta silinsin mi?
+Erase on the board
+= Tahtada sil
+Draw on the board
+= Tahtaya çiz
+This would erase everything on the board.
+= Bu, tahtadaki her şeyi siler.
+Editing
+= Düzenliyorum
+Erasing
+= Siliyorum
+Tidying
+= Topluyorum
+Undoing
+= Geri alıyorum
+Put everything back.
+= Her şey yeniden eskisi gibi.
+I could not put everything back. Press ⌘Z.
+= Her şeyi geri alamadım. ⌘Z tuşlarına bas.
 """#
 }

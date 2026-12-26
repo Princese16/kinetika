@@ -210,8 +210,6 @@ Type here
 = Skriv här
 Send to Kinetika
 = Skicka till Kinetika
-Or say: “{0}”
-= Eller säg: ”{0}”
 No
 = Nej
 Yes
@@ -1196,5 +1194,39 @@ Find Kinetika in this list
 = Hitta Kinetika i den här listan
 Select Kinetika in this list, then press −
 = Markera Kinetika i den här listan och tryck på −
+Please confirm you want to delete this
+= Bekräfta att du vill ta bort det här
+Please confirm you want to send this
+= Bekräfta att du vill skicka det här
+Please confirm you want to post this
+= Bekräfta att du vill lägga upp det här
+Please confirm you want to pay for this
+= Bekräfta att du vill betala för det här
+Please confirm you want to do this
+= Bekräfta att du vill göra det här
+To confirm, say “{0}”
+= Säg ”{0}” för att bekräfta
+Working out what you mean…
+= Funderar på vad du menar…
+Erase the whole board?
+= Vill du sudda hela tavlan?
+Erase on the board
+= Sudda på tavlan
+Draw on the board
+= Rita på tavlan
+This would erase everything on the board.
+= Det här skulle sudda allt på tavlan.
+Editing
+= Redigerar
+Erasing
+= Suddar
+Tidying
+= Ordnar
+Undoing
+= Ångrar
+Put everything back.
+= Allt är som förut igen.
+I could not put everything back. Press ⌘Z.
+= Jag kunde inte återställa allt. Tryck på ⌘Z.
 """#
 }

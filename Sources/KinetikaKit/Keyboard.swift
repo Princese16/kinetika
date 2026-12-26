@@ -22,8 +22,11 @@ enum Keyboard {
         "\\": kVK_ANSI_Backslash, "`": kVK_ANSI_Grave,
     ]
 
-    static func press(_ k: KeyChord) -> Bool {
-        guard let code = codes[k.key] else { return false }
+    /// `hold`: how long to wait after each half of the press, in microseconds.
+    static func press(_ k: KeyChord, hold: UInt32 = 12_000) -> Bool {
+        guard let usual = codes[k.key] else { return false }
+        // Letters are pressed where this keyboard has them: on a French one the place of A is Q, and ⌘Q would quit the app.
+        let letter = k.key.count == 1 && k.key.first!.isLetter && !k.modifiers.contains("option"), own = letter ? KeyPlaces.of(k.key, command: k.modifiers.contains("cmd")) : usual, code = own ?? usual
         var flags: CGEventFlags = []
         if k.modifiers.contains("cmd") { flags.insert(.maskCommand) }
         if k.modifiers.contains("shift") { flags.insert(.maskShift) }
@@ -33,9 +36,11 @@ enum Keyboard {
         for down in [true, false] {
             guard let e = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(code), keyDown: down) else { return false }
             e.flags = flags
+            // A keyboard without this letter (Greek, Russian): the letter itself is sent along.
+            if own == nil, k.modifiers.isEmpty { let u = Array(k.key.utf16); e.keyboardSetUnicodeString(stringLength: u.count, unicodeString: u) }
             e.setIntegerValueField(.eventSourceUserData, value: AXScreen.eventMark)
             e.post(tap: .cghidEventTap)
-            usleep(12_000)
+            usleep(hold)
         }
         return true
     }

@@ -107,6 +107,8 @@ public enum Risk {
             || ["excel.cloud.microsoft", "docs.google.com", "sheets.google.com", "onedrive.live.com"].contains(h)
             || ["sharepoint.com", "officeapps.live.com", "office.com", "microsoft365.com", "cloud.microsoft"].contains { h == $0 || h.hasSuffix("." + $0) }
     }
+    /// An open Excalidraw board. The paid version (plus.) has other pages around it.
+    public static func isBoard(_ s: ScreenState) -> Bool { let h = URLComponents(string: s.url)?.host?.lowercased() ?? ""; return h == "excalidraw.com" || h.hasSuffix(".excalidraw.com") && !h.hasPrefix("plus.") }
     /// The name of an element without the parts that show no risk.
     static func plainName(_ label: String, on s: ScreenState) -> String {
         let t = withoutFiles(label)
@@ -166,6 +168,7 @@ public enum Risk {
         case .type(_, let t): return terminal && t.contains(where: \.isNewline)
         case .replace, .fill, .cells: return terminal
         case .range(_, let clear, _): return clear
+        case .board(let t): return BoardPlan.deletes(t)
         case .press(let k):
             if k.key == "return" {
                 // The user's choice: never ask about Enter, even if it sends a message.
@@ -276,6 +279,9 @@ public enum Risk {
             return (t ?? "").count > 60_000 ? .deny(L("The text is too long.")) : .allow
         case .cells(_, let t, _): return t.count > 60_000 ? .deny(L("The text is too long.")) : .allow
         case .range(_, let clear, _): return clear ? .ask(L("This would clear cells you filled in.")) : .allow
+        case .board(let t):
+            guard isBoard(state) else { return .deny("No Excalidraw board is open here. Open https://excalidraw.com first.") }
+            return BoardPlan.deletes(t) ? .ask(L("This would erase everything on the board.")) : t.count > 60_000 ? .deny(L("The text is too long.")) : .allow
         case .closeApp: return origin == .user ? .allow : .ask(L("This will close the app's window."))
         case .press(let k):
             if k.key == "return" {

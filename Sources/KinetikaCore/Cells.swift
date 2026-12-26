@@ -264,8 +264,8 @@ public final class OwnCells: @unchecked Sendable {
 }
 
 public extension Action {
-    /// Whether this is an action with the cells of a table.
-    var isCells: Bool { switch self { case .cells, .range: true; default: false } }
+    /// Whether this is an action with the cells of a table or with a board.
+    var isCells: Bool { switch self { case .cells, .range, .board: true; default: false } }
     /// Whether an action in a table would delete something. `rows`: a whole row, `columns`: a whole column.
     func wipes(on s: ScreenState) -> (rows: Bool, columns: Bool)? {
         func of(_ l: String) -> (Bool, Bool)? {
@@ -275,6 +275,7 @@ public extension Action {
         }
         switch self {
         case .range(_, clear: true, _): return (false, false)
+        case .board(let t): return BoardPlan.deletes(t) ? (false, false) : nil
         case .press(let k) where ["delete", "forwarddelete"].contains(k.key) && k.modifiers.isEmpty: return Risk.isOffice(s) ? (false, false) : nil
         case .click(let i): return Risk.isOffice(s) ? s.element(i).flatMap { of($0.name) } : nil
         case .tap(_, let l): return Risk.isOffice(s) ? of(l) : nil

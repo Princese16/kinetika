@@ -13,8 +13,8 @@ public enum OpenWire {
         }
         var o: [String: Any] = ["model": model, "stream": true, "messages": [["role": "system", "content": system], ["role": "user", "content": said]] as [[String: Any]]]
         if !effort.isEmpty, !without.contains(.effort) { o["reasoning_effort"] = effort }
-        // This mode is allowed only when the request itself also mentions JSON.
-        if !without.contains(.json), (system + prompt).lowercased().contains("json") { o["response_format"] = ["type": "json_object"] }
+        // This mode is allowed only when the instructions also mention JSON. What the user said or a file name does not count.
+        if !without.contains(.json), system.lowercased().contains("json") { o["response_format"] = ["type": "json_object"] }
         if !without.contains(.usage) { o["stream_options"] = ["include_usage": true] }
         return try JSONSerialization.data(withJSONObject: o, options: .sortedKeys)
     }

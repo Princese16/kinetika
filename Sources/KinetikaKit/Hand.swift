@@ -72,6 +72,52 @@ public final class Hand: @unchecked Sendable {
         }
     }
 
+    /// Draws a line in the window of the app: the user's mouse pointer does not move. `points`: place after place; `follow`: lets the green pointer go along.
+    /// false: it cannot be sent directly.
+    public func pull(_ points: [CGPoint], pid: pid_t, step ms: Int = 11, ok: () -> Bool, follow: (CGPoint) async -> Void) async -> Bool {
+        guard points.count > 1, let set = Self.setPlace, let w = Self.window(at: points[0], pid: pid) else { return false }
+        defer { NotificationCenter.default.post(name: Self.used, object: "click") }
+        let src = Keyboard.source()
+        func send(_ t: CGEventType, _ p: CGPoint) {
+            guard let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: p, mouseButton: .left) else { return }
+            e.setIntegerValueField(.mouseEventClickState, value: t == .mouseMoved ? 0 : 1)
+            Self.aim(e, at: p, w, set)
+            e.postToPid(pid)
+        }
+        send(.mouseMoved, points[0]); usleep(8_000)
+        send(.leftMouseDown, points[0]); usleep(8_000)
+        var last = points[0], whole = true
+        for p in points.dropFirst() {
+            guard !Task.isCancelled, ok() else { whole = false; break }
+            send(.leftMouseDragged, p); last = p
+            await follow(p)
+            usleep(UInt32(ms * 1000))
+        }
+        // The button never stays pressed.
+        send(.leftMouseUp, last); usleep(8_000)
+        return whole
+    }
+    /// Only shows the app where the pointer is now: the real mouse does not move.
+    func hover(_ p: CGPoint, pid: pid_t) -> Bool {
+        guard let set = Self.setPlace, let w = Self.window(at: p, pid: pid), let e = CGEvent(mouseEventSource: Keyboard.source(), mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left) else { return false }
+        Self.aim(e, at: p, w, set)
+        e.postToPid(pid)
+        return true
+    }
+    /// Moves the board in any direction.
+    func pan(_ p: CGPoint, dx: Double, dy: Double, pid: pid_t) -> Bool {
+        guard let set = Self.setPlace, let w = Self.window(at: p, pid: pid) else { return false }
+        let n = max(1, min(12, Int(max(abs(dx), abs(dy)) / 60))); var sx = 0.0, sy = 0.0
+        for k in 1...n {
+            let x = (dx * Double(k) / Double(n)).rounded() - sx, y = (dy * Double(k) / Double(n)).rounded() - sy
+            sx += x; sy += y
+            guard let e = CGEvent(scrollWheelEvent2Source: Keyboard.source(), units: .pixel, wheelCount: 2, wheel1: Int32(y), wheel2: Int32(x), wheel3: 0) else { return false }
+            Self.aim(e, at: p, w, set)
+            e.postToPid(pid); usleep(9_000)
+        }
+        return true
+    }
+
     public enum Dragged: Equatable, Sendable { case done, stopped, busy, failed }
 
     /// Drags from one place to another. The system moves the dragged thing after the real pointer, so here the mouse is always borrowed

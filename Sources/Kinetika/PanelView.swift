@@ -355,7 +355,7 @@ struct ApprovalCard: View {
             Text(Consent.question(pending.approval.what)).font(.system(size: 14 * scale, weight: .semibold)).lineLimit(3)
             ForEach(pending.approval.details.prefix(2), id: \.self) { Text($0).font(.system(size: 12 * scale)).foregroundStyle(Shade.soft).lineLimit(1) }
             if warns { Text(pending.approval.why).font(.system(size: 12 * scale)).foregroundStyle(Shade.warn).fixedSize(horizontal: false, vertical: true) }
-            if hint.isEmpty, voice, !warns { Text(L("Or say: “\(Consent.phrase(pending.approval.what))”")).font(.system(size: 12 * scale)).foregroundStyle(Shade.soft) }
+            if hint.isEmpty, !warns { Text(Consent.invite(pending.approval.what, voice: voice)).font(.system(size: 12 * scale)).foregroundStyle(Shade.soft).fixedSize(horizontal: false, vertical: true) }
             if !hint.isEmpty { Text(hint).font(.system(size: 12 * scale, weight: .medium)).foregroundStyle(Shade.warn) }
             HStack(spacing: 8) {
                 Spacer()

@@ -128,7 +128,7 @@ final class CodexSession: @unchecked Sendable {
     func stop() { process.stop() }
 
     func start() async throws {
-        _ = try await call("initialize", ["clientInfo": ["name": "kinetika", "title": "Kinetika", "version": "0.1.3"]])
+        _ = try await call("initialize", ["clientInfo": ["name": "kinetika", "title": "Kinetika", "version": "0.1.4"]])
         try process.send(["method": "initialized", "params": [String: Any]()])
         let status = try await call("mcpServerStatus/list", [:])
         for s in status["data"] as? [[String: Any]] ?? [] where !((s["tools"] as? [String: Any])?.isEmpty ?? true) {
@@ -167,7 +167,7 @@ final class CodexSession: @unchecked Sendable {
     }
 
     func ask(system: String, prompt: String, image: Data?, pick: ModelPick, partial: @escaping @Sendable (String) -> Void = { _ in }) async throws -> String {
-        try await turn(try await begin(system: system, pick: pick), prompt: prompt, image: image, pick: pick, partial: partial)
+        try await turn(try await begin(system: system, pick: pick), prompt: prompt, image: image, pick: pick, free: !PlannerWire.plans(system), partial: partial)
     }
 
     func begin(system: String, pick: ModelPick) async throws -> String {
@@ -179,7 +179,8 @@ final class CodexSession: @unchecked Sendable {
         return thread
     }
 
-    func turn(_ thread: String, prompt: String, image: Data?, pick: ModelPick, again: Bool = false, partial: @escaping @Sendable (String) -> Void = { _ in }) async throws -> String {
+    /// `free`: a plain answer and not the actions of the app.
+    func turn(_ thread: String, prompt: String, image: Data?, pick: ModelPick, again: Bool = false, free: Bool = false, partial: @escaping @Sendable (String) -> Void = { _ in }) async throws -> String {
         var input: [[String: Any]] = [["type": "text", "text": prompt]]
         // A picture is handed over in a temporary file and deleted at once.
         var file: URL?
@@ -190,9 +191,9 @@ final class CodexSession: @unchecked Sendable {
             file = u
             input.append(["type": "localImage", "path": u.path])
         }
-        _ = try await call("turn/start", [
-            "threadId": thread, "input": input, "effort": pick.effort.isEmpty ? "low" : pick.effort, "outputSchema": PlannerWire.schema,
-        ])
+        var start: [String: Any] = ["threadId": thread, "input": input, "effort": pick.effort.isEmpty ? "low" : pick.effort]
+        if !free { start["outputSchema"] = PlannerWire.schema }
+        _ = try await call("turn/start", start)
         var answer = "", written = "", piece = ""
         var used: TokenCount?
         // Written down also when the task is stopped or fails.

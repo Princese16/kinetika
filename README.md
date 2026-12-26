@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0DA894" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/version-0.1.3%20beta-orange" alt="Version 0.1.3 beta">
+  <img src="https://img.shields.io/badge/version-0.1.4%20beta-orange" alt="Version 0.1.4 beta">
   <img src="https://img.shields.io/badge/macOS-15%2B-black?logo=apple" alt="macOS 15 or later">
   <img src="https://img.shields.io/badge/Windows-planned-lightgrey" alt="Windows planned">
   <img src="https://img.shields.io/badge/Linux-planned-lightgrey" alt="Linux planned">
@@ -28,7 +28,7 @@
 Kinetika is a small helper that lives in your menu bar. You say or type what you want, and it does it on your screen: it reads the window in front, moves its own green pointer, presses buttons and types for you. Use your ChatGPT or another subscription, an API key, or a model that runs on your own Mac.
 
 > [!WARNING]
-> **This is beta 0.1.3, tested on one Mac so far.** It can misunderstand you or press the wrong thing. Watch what it does, and don't use it where a mistake would be costly.
+> **This is beta 0.1.4, tested on one Mac so far.** It can misunderstand you or press the wrong thing. Watch what it does, and don't use it where a mistake would be costly.
 
 ## Why it exists
 
@@ -97,6 +97,7 @@ Simple requests such as *"Open Safari"* are done without any AI model. That make
 - **Works in your apps.** Opens apps and websites, presses buttons, scrolls, searches, fills in fields and spreadsheets: *"Open Safari and find a train to Boston tomorrow morning"*.
 - **Writes and corrects.** *"Write to Alex that I'll be late"*, *"Fix the mistakes in this e-mail"*.
 - **Shows you things.** *"Underline the mistakes"*, *"Where do I turn this on?"*. It draws over the screen and does not change your files.
+- **Draws on a whiteboard.** With [Excalidraw](https://excalidraw.com) open: *"Draw how to bake bread in five steps"*, *"Make it bigger, I can't read the text"*, *"Tidy it up"*. It changes the board in place, and *"undo"* brings back the board as it was before your request.
 - **Does longer jobs** one step after another, and keeps notes on what it has found.
 - **Remembers and repeats.** Short facts you tell it, simple rules (*"when the download finishes, open it"*) and tasks it has already learned, which it repeats without asking an AI model.
 - **Speaks your language.** Listens and answers in 29 [languages](#languages).
@@ -254,11 +255,13 @@ To remove everything: delete the keys in the settings, then the app, the setting
 
 ## Safety
 
-- **It asks first.** Before it presses something that would **send, post, delete, buy or pay**, you confirm with a button or by saying what to do, for example *"yes, send it"*. A bare "yes" is not enough.
+- **It asks first.** Before it presses something that would **send, post, delete, buy or pay**, you confirm with a button or in your own words. *"Go on then"* means yes, *"no, make it bigger first"* means a change. For money you have to say it clearly: *"yes, buy"*. On a page that looks suspicious only the button counts.
 - **You can always stop it.** Say "stop" or press Esc twice. If you click or type somewhere yourself, it pauses.
 - **It stays away from passwords.** It does not touch password fields, password managers or macOS permission prompts.
 - **No tools for the AI.** The subscription programs are used only for answers. If a model tries to run a command or change a file through them, Kinetika stops it.
 - **While it is on, it treats everything it hears as meant for it.** If you are talking to other people, turn it off, or turn on *React only to the name "Kinetika"*.
+
+**On a whiteboard** it asks only before it erases the whole board; smaller changes can be undone.
 
 Two things it does without asking: it presses **Enter** when a request needs it, and in some chat apps Enter sends the message; and it may clear spreadsheet cells that it filled in itself since it was started, as long as nobody has changed them.
 
@@ -268,6 +271,7 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 
 - Tested on one Mac. Other macOS versions, several screens and other keyboard layouts may bring surprises.
 - The options with an API key (OpenAI, Claude, DeepSeek, OpenRouter), the Grok, GitHub Copilot and Google AI plans, Ollama, LM Studio and your own address are new in this version and have been tested only against simulated services and programs.
+- Whiteboards work only with Excalidraw, and have been tried on the real page in a test window, with the ChatGPT plan. While it reads or draws, the board must stay in front.
 - Weaker models, above all small local ones, may misunderstand the instructions or answer in a form Kinetika cannot use. Models marked "text only" do not see pictures of the screen.
 - Apps that do not describe their buttons to other apps can only be handled from a picture, which is slower and less exact.
 - It is not a safety barrier. A web page can contain text meant to trick an AI model. Kinetika treats what is on the screen as data and asks before important steps, but no such protection is perfect.

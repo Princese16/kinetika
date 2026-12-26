@@ -210,8 +210,6 @@ Type here
 = Kirjuta siia
 Send to Kinetika
 = Saada Kinetikale
-Or say: “{0}”
-= Või ütle: „{0}“
 No
 = Ei
 Yes
@@ -1196,5 +1194,39 @@ Find Kinetika in this list
 = Leia Kinetika sellest loendist
 Select Kinetika in this list, then press −
 = Vali Kinetika sellest loendist ja vajuta −
+Please confirm you want to delete this
+= Palun kinnita, et soovid selle kustutada
+Please confirm you want to send this
+= Palun kinnita, et soovid selle saata
+Please confirm you want to post this
+= Palun kinnita, et soovid selle postitada
+Please confirm you want to pay for this
+= Palun kinnita, et soovid selle eest maksta
+Please confirm you want to do this
+= Palun kinnita, et soovid seda teha
+To confirm, say “{0}”
+= Kinnitamiseks ütle „{0}“
+Working out what you mean…
+= Mõtlen, mida sa silmas pead…
+Erase the whole board?
+= Kas kustutada kogu tahvel?
+Erase on the board
+= Kustuta tahvlil
+Draw on the board
+= Joonista tahvlile
+This would erase everything on the board.
+= See kustutaks tahvlilt kõik.
+Editing
+= Muudan
+Erasing
+= Kustutan
+Tidying
+= Korrastan
+Undoing
+= Võtan tagasi
+Put everything back.
+= Kõik on tagasi nagu enne.
+I could not put everything back. Press ⌘Z.
+= Ma ei saanud kõike taastada. Vajuta ⌘Z.
 """#
 }

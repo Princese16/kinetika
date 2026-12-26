@@ -14,6 +14,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
     private var extra: NSWindow?
     private var mouse: MouseWindow?
     private var sheet: SheetWindow?
+    private var board: BoardWindow?
     private var item: NSStatusItem?, itemFile = ""
     @objc private func chosen(_ m: NSMenuItem) { try? m.title.write(toFile: itemFile, atomically: true, encoding: .utf8) }
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -46,6 +47,13 @@ final class Delegate: NSObject, NSApplicationDelegate {
             NSApp.setActivationPolicy(.regular)
             let m = SheetWindow(out: CommandLine.arguments.count > i + 1 ? CommandLine.arguments[i + 1] : nil), others = NSApp.windows.filter { $0 !== m.window }
             sheet = m
+            m.window.makeKeyAndOrderFront(nil)
+            others.forEach { $0.orderOut(nil) }
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "--board") {
+            NSApp.setActivationPolicy(.regular)
+            let m = BoardWindow(out: CommandLine.arguments.count > i + 1 ? CommandLine.arguments[i + 1] : nil), others = NSApp.windows.filter { $0 !== m.window }
+            board = m
             m.window.makeKeyAndOrderFront(nil)
             others.forEach { $0.orderOut(nil) }
         }

@@ -27,10 +27,13 @@ public struct GeminiPlanner: Sendable {
     static func body(system: String, prompt: String, image: Data?, level: String) throws -> Data {
         var parts: [[String: Any]] = [["text": prompt]]
         if let image { parts.insert(["inlineData": ["mimeType": "image/jpeg", "data": image.base64EncodedString()]], at: 0) }
+        // A one-word answer would come back wrapped in JSON, so that mode is only for actions.
+        var how: [String: Any] = ["thinkingConfig": ["thinkingLevel": level]]
+        if PlannerWire.plans(system) { how["responseMimeType"] = "application/json" }
         return try JSONSerialization.data(withJSONObject: [
             "systemInstruction": ["parts": [["text": system]]],
             "contents": [["role": "user", "parts": parts] as [String: Any]],
-            "generationConfig": ["responseMimeType": "application/json", "thinkingConfig": ["thinkingLevel": level]] as [String: Any],
+            "generationConfig": how,
         ] as [String: Any])
     }
 

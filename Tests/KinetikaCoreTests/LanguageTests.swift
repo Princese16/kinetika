@@ -165,6 +165,26 @@ private func holes(_ s: String) -> [String] { s.matches(of: #/\{\d\}/#).map { St
         #expect(speaking(.de) { Consent.judge("ja, aber ändere den Schluss", what: "Senden") } == .change)
     }
 
+    /// The card itself asks to confirm; only for money does it give the exact words. A bare "yes" is left to the model.
+    @Test func inviting() {
+        for l in Lang.allCases {
+            speaking(l) {
+                let b = Self.buttons[l] ?? ["Send", "Delete", "Buy now", "Confirm"], what = b.map { L("Press: \(ElementKind.button.title) “\($0)”") }
+                #expect(what.map(Consent.strict) == [false, false, true, false], "\(l)")
+                let quiet = what.map { Consent.invite($0, voice: false) }
+                #expect(Set(quiet).count == 4 && !quiet.contains { $0.contains("{") } && (l == .en || !quiet.contains { $0.hasPrefix("Please") }), "\(l): \(quiet)")
+                #expect(Consent.invite(what[0], voice: true) == quiet[0] && Consent.invite(what[2], voice: true).contains(Consent.phrase(what[2])), "\(l)")
+                for w in what { #expect(Consent.plain(Consent.phrase(w), what: w) == .yes, "\(l): \(Consent.phrase(w))") }
+                #expect(Consent.plain(L("No"), what: what[0]) == .no, "\(l)")
+                if let y = Words.now?.say[0] { #expect(Consent.plain(y, what: what[0]) == nil, "\(l): \(y)") }
+                let wipe = Consent.question(L("Erase on the board"))
+                #expect("?;؟？".contains(wipe.last!) && !Consent.strict(L("Erase on the board")) && Consent.invite(L("Erase on the board"), voice: true) == quiet[1], "\(l): \(wipe) \(Consent.invite(L("Erase on the board"), voice: true))")
+            }
+        }
+        // More than a plain no is not decided by words.
+        #expect(speaking(.zh) { Consent.plain("不要发送，先把标题改一下", what: "发送") } == nil && speaking(.ja) { Consent.plain("いいえ、先に件名を変えて", what: "送信") } == nil && speaking(.de) { Consent.plain("nein, mach es lieber größer", what: "Senden") } == nil)
+    }
+
     /// Words of the other languages must not make ordinary buttons look dangerous.
     @Test func harmless() {
         let en = "File, Edit, View, Window, Help, Open, Close, Back, Forward, Home, Settings, Search, Bold, Italic, Font, Insert, Table, Chart, Data, Review, Page, Layout, Formulas, Zoom, Copy, Cut, Paste, Undo, Redo, New, New folder, New message, Inbox, Drafts, Archive, Calendar, Notes, Photos, Music, Play, Pause, Mute, Volume, Profile, Account, Menu, More, Details, Show all, Filter, Sort, Print, Preview, Export, Refresh, Bookmarks, History, Downloads, Tabs, Sidebar, Toolbar, Color, Size, Name, Date, Kind, Tags, Recents, Applications, Documents, Desktop, Movies, Pictures, Network, Bluetooth, Displays, Sound, Keyboard, Mouse, Battery, General, Appearance, Language, Region, Time, Weather, Maps, News, Stocks, Podcasts, Books, Reminders, Contacts, Messages, Subject, To, From, Attach, Emoji, Left, Right, Center, Top, Bottom, Row, Column, Sheet1, Sum, Average, Chapter, Lesson, Video, Live, Trending, Library, Subscriptions, Watch later, Like, Dislike, Comments, Description, Transcript, Quality, Speed, Full screen, Dark mode, Light"

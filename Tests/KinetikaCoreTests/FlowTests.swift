@@ -1,5 +1,7 @@
+import Foundation
 import Testing
 @testable import KinetikaCore
+@testable import KinetikaKit
 
 @Suite struct FlowTests {
     init() { Lang.now = .en }
@@ -39,6 +41,25 @@ import Testing
         for (n, o) in [("and write a letter", "Open Gmail"), ("open Spotify", "Write to Alex"), ("then close Gmail", "Open Gmail"), ("close Spotify", "Open Gmail"), ("turn off the lights", "Turn on the VPN"), ("that I want a bicycle", "Write a letter to Santa")] { #expect(!Flow.replaces(n, o), "\(n)") }
     }
 
+    /// Without a model only what is quite clear is decided; for money the meaning is not enough.
+    @Test func consentByMeaning() {
+        let send = "Press: button “Send”"
+        #expect(Consent.plain("yes, send it", what: send) == .yes && Consent.plain("no", what: send) == .no)
+        for s in ["yes", "oh go on then", "no no rather make the text bigger", "No, to Emma", "yes, but change the ending", "well fine, let it be"] { #expect(Consent.plain(s, what: send) == nil, "\(s)") }
+        #expect(Consent.strict("Press: button “Buy now”") && !Consent.strict(send) && !Consent.strict(L("Erase on the board")))
+        #expect(Consent.read("Change.") == .change && Consent.read("yes") == .yes && Consent.read("{\"answer\": \"no\"}") == .no && Consent.read("maybe") == nil && Consent.read("") == nil)
+        #expect(Consent.invite(send, voice: true) == "Please confirm you want to send this" && Consent.invite("Press: button “Buy now”", voice: true) == "To confirm, say “yes, buy”" && Consent.invite("Press: button “Buy now”", voice: false) == "Please confirm you want to pay for this")
+        #expect(Consent.question(L("Erase on the board")) == "Erase the whole board?")
+    }
+    /// Only the instructions that want actions may force the answer into JSON.
+    @Test func plainAnswersStayPlain() throws {
+        for c in [Caution.all, .vital] { for l in Lang.allCases { #expect(PlannerWire.plans(PlannerWire.system(c, in: l)), "\(l)") } }
+        #expect(!PlannerWire.plans(Consent.system) && !PlannerWire.plans(Sense.system))
+        func forced(_ d: Data) -> Bool { let s = String(decoding: d, as: UTF8.self); return s.contains("responseMimeType") || s.contains("json_object") }
+        let p = Consent.prompt("yes", what: "Press: button “Send data.json”", why: "", details: [], job: "send the json file")
+        #expect(try !forced(GeminiPlanner.body(system: Consent.system, prompt: p, image: nil, level: "low")) && forced(GeminiPlanner.body(system: PlannerWire.system(.vital), prompt: p, image: nil, level: "low")))
+        #expect(try !forced(OpenWire.body(model: "m", system: Consent.system, prompt: p, image: nil, effort: "")) && forced(OpenWire.body(model: "m", system: PlannerWire.system(.vital), prompt: p, image: nil, effort: "")))
+    }
     @Test func spokenConsent() {
         let send = "Press: button “Send”", del = "Press: button “Delete”", buy = "Press: button “Buy now”", key = "Press the key ⏎"
         #expect(Consent.phrase(send) == "yes, send"); #expect(Consent.phrase(del) == "yes, delete"); #expect(Consent.phrase(buy) == "yes, buy"); #expect(Consent.phrase(key) == "yes, confirm")

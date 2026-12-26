@@ -252,7 +252,7 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
         // After an update the Mac may ask whether the key may be read. Until that is answered, everything else works.
         Task {
             // Checks that need no voice do not ask for the key, so that the Mac does not ask for nothing.
-            let quietly = ["--check", "--check-window", "--check-picture", "--check-browser", "--check-pointer", "--check-mouse", "--demo", "--pictures", "--shots"].contains { CommandLine.arguments.contains($0) }
+            let quietly = ["--check", "--check-window", "--check-picture", "--check-browser", "--check-pointer", "--check-mouse", "--check-board", "--demo", "--pictures", "--shots"].contains { CommandLine.arguments.contains($0) }
             guard !quietly else { return }
             let (g, c) = await Task.detached(operation: { (KeyStore.load(.gemini), KeyStore.load(.claude)) }).value
             if let g, !hasKey { decider = GeminiDecider(key: g); spare = GeminiPlanner(key: g); ears = GeminiEars(key: g); hasKey = true; hearsNow() }
@@ -780,7 +780,26 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
     /// An answer to the confirmation card. true: the sentence was meant for it.
     private func consent(_ text: String, from said: Date) -> Bool {
         guard let p = pending else { return false }
-        switch Consent.judge(text, what: p.approval.what) {
+        // Only what is plain in a word or two; everything else is decided by its meaning (`meant`).
+        guard let v = Consent.plain(text, what: p.approval.what) else { return false }
+        return settle(v, text, p, from: said)
+    }
+    /// An answer in one's own words: "well go on then", "rather just make it bigger". A fast model decides what it means.
+    private func meant(_ text: String, from said: Date) async -> Bool {
+        guard let p = pending, !Text.words(text).isEmpty else { return false }
+        if consent(text, from: said) { return true }
+        hint = L("Working out what you mean…")
+        let v = await Senser.shared.consent(text, what: p.approval.what, why: p.approval.why, details: p.approval.details, job: running, like: planner) ?? Consent.judge(text, what: p.approval.what)
+        // The button may have been pressed in the meantime.
+        guard pending?.id == p.id else { return true }
+        hint = ""
+        return settle(v, text, p, from: said)
+    }
+    private func settle(_ v: Consent, _ text: String, _ p: PendingApproval, from said: Date) -> Bool {
+        var v = v
+        // Money needs a clear "yes, buy".
+        if v == .yes, Consent.strict(p.approval.what), Consent.judge(text, what: p.approval.what) != .yes { v = .unsure }
+        switch v {
         case .no: decide(false)
         case .change:
             waiting.append((text, nil, ""))
@@ -821,6 +840,16 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
             return
         }
         if consent(h.text, from: said) { return }
+        if pending != nil {
+            // An important answer: listen as accurately as possible and look at the meaning.
+            let better = (try? await exact(h, s.guess)).flatMap { $0 }
+            if await meant(better.flatMap { $0.isEmpty ? nil : $0 } ?? h.text, from: said) { return }
+            // Not an answer: the card goes on waiting, and other people's talk does not become a job.
+            if pending != nil {
+                if better == nil, h.text.isEmpty, h.clear, !Lang.now.onMac { toast(L("Google isn't answering, say it again"), for: 4) }
+                return
+            }
+        }
         if let q = question, said >= q.shown {
             if Instant.soundsLikeStop(h.text) { answer(nil); if busy { stop(L("Stopped")) }; return }
             // The answer can be anything, so listen as accurately as possible.
@@ -889,6 +918,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         input = ""
         typing = false
         if question != nil { answer(t); return }
+        if pending != nil { Task { if await !meant(t, from: Date()) { submit(t) } }; return }
         submit(t)
     }
 

@@ -210,8 +210,6 @@ Type here
 = Scrie aici
 Send to Kinetika
 = Trimite Kinetikei
-Or say: “{0}”
-= Sau spune: „{0}”
 No
 = Nu
 Yes
@@ -1196,5 +1194,39 @@ Find Kinetika in this list
 = Găsește Kinetika în această listă
 Select Kinetika in this list, then press −
 = Selectează Kinetika în această listă și apasă −
+Please confirm you want to delete this
+= Confirmă că vrei să ștergi asta
+Please confirm you want to send this
+= Confirmă că vrei să trimiți asta
+Please confirm you want to post this
+= Confirmă că vrei să publici asta
+Please confirm you want to pay for this
+= Confirmă că vrei să plătești asta
+Please confirm you want to do this
+= Confirmă că vrei să faci asta
+To confirm, say “{0}”
+= Ca să confirmi, spune „{0}”
+Working out what you mean…
+= Mă gândesc ce vrei să spui…
+Erase the whole board?
+= Ștergi toată tabla?
+Erase on the board
+= Șterge pe tablă
+Draw on the board
+= Desenează pe tablă
+This would erase everything on the board.
+= Asta ar șterge tot ce e pe tablă.
+Editing
+= Modific
+Erasing
+= Șterg
+Tidying
+= Aranjez
+Undoing
+= Anulez
+Put everything back.
+= Totul e din nou ca înainte.
+I could not put everything back. Press ⌘Z.
+= Nu am reușit să pun totul la loc. Apasă ⌘Z.
 """#
 }

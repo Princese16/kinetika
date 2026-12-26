@@ -103,11 +103,12 @@ import SwiftUI
     /// Flies to the place and only then allows the action.
     func show(_ cue: Cue) async {
         guard active else { return }
+        if cue.pulls, let p = cue.at { turn += 1; place(Self.flip(p)); settled = Date(); return }
         working = true
         defer { working = false; settled = Date() }
         if cue.at != nil { emerge() }
         say(cue.text, .act)
-        if let p = cue.at { await fly(to: Self.flip(p)) }
+        if let p = cue.at { await fly(to: Self.flip(p), hurry: cue.hurry) }
         guard active, look.shown else { return }
         defer { if cue.writes { startWriting() } }
         guard cue.taps else { return }
@@ -240,14 +241,14 @@ import SwiftUI
 
     // MARK: Movement
 
-    private func fly(to end: CGPoint) async {
+    private func fly(to end: CGPoint, hurry: Bool = false) async {
         guard let start = tip else { return }
         turn += 1
         flight += 1
         let mine = turn, trip = flight
         let dx = end.x - start.x, dy = end.y - start.y, far = hypot(dx, dy)
         guard far > 2, !still else { look.trail.tail = .zero; place(end); return }
-        let time = min(0.28, 0.12 + far / 4000), bend = min(40, far * 0.08), begun = CACurrentMediaTime()
+        let time = min(0.28, 0.12 + far / 4000) * (hurry ? 0.5 : 1), bend = min(40, far * 0.08), begun = CACurrentMediaTime()
         func at(_ t: Double) -> CGPoint {
             let t = min(1, max(0, t)), e = t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2   // speeds up, then gently stops
             let arc = sin(.pi * e) * bend

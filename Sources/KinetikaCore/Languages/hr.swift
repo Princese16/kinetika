@@ -210,8 +210,6 @@ Type here
 = Piši ovdje
 Send to Kinetika
 = Pošalji Kinetiki
-Or say: “{0}”
-= Ili reci: „{0}”
 No
 = Ne
 Yes
@@ -1196,5 +1194,39 @@ Find Kinetika in this list
 = Pronađi Kinetiku na ovom popisu
 Select Kinetika in this list, then press −
 = Odaberi Kinetiku na ovom popisu i pritisni −
+Please confirm you want to delete this
+= Potvrdi da ovo želiš izbrisati
+Please confirm you want to send this
+= Potvrdi da ovo želiš poslati
+Please confirm you want to post this
+= Potvrdi da ovo želiš objaviti
+Please confirm you want to pay for this
+= Potvrdi da ovo želiš platiti
+Please confirm you want to do this
+= Potvrdi da ovo želiš učiniti
+To confirm, say “{0}”
+= Za potvrdu reci „{0}”
+Working out what you mean…
+= Razmišljam što želiš reći…
+Erase the whole board?
+= Izbrisati cijelu ploču?
+Erase on the board
+= Brisati na ploči
+Draw on the board
+= Crtati na ploči
+This would erase everything on the board.
+= Ovo bi izbrisalo sve na ploči.
+Editing
+= Uređujem
+Erasing
+= Brišem
+Tidying
+= Slažem
+Undoing
+= Poništavam
+Put everything back.
+= Sve je opet kao prije.
+I could not put everything back. Press ⌘Z.
+= Nisam uspjela vratiti sve. Pritisni ⌘Z.
 """#
 }

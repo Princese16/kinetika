@@ -35,6 +35,10 @@ public protocol Screen: Sendable {
     /// The whole sheet of the open table as text; nil: there is no table in front.
     /// `fresh`: a new request. In the meantime the user may have changed something themselves.
     func sheet(fresh: Bool) async -> SheetRead?
+    /// The whole open board as text; nil: there is no board in front.
+    func whiteboard(fresh: Bool) async -> [String]?
+    /// Puts back the board as it was before the last drawing. nil: nothing of ours to undo there.
+    func undoDrawing() async -> Bool?
     /// What the formulas that were just written showed; given out once.
     func sheetNote() async -> String?
     /// Whether this deletion would touch only what Kinetika itself wrote.
@@ -54,6 +58,8 @@ public extension Screen {
     func closeOwn() async -> Bool { false }
     func sheet(fresh: Bool) async -> SheetRead? { nil }
     func sheetNote() async -> String? { nil }
+    func whiteboard(fresh: Bool) async -> [String]? { nil }
+    func undoDrawing() async -> Bool? { nil }
     func ownsWhat(_ action: Action, on state: ScreenState) async -> Bool { false }
 }
 
@@ -197,6 +203,10 @@ public struct Engine: Sendable {
 
     /// `alternative`: the same sentence as the second hearing model heard it.
     public func run(_ request: String, alternative: String? = nil) async throws -> Outcome {
+        // "Undo" right after drawing on a board takes back the whole drawing and not only its last line.
+        if case .action(.press(let k))? = Instant.parse(request, apps: apps, isBrowser: false, browser: browser), k.text == "cmd+z", let ok = await screen.undoDrawing() {
+            return Outcome(ok: ok, message: ok ? L("Put everything back.") : L("I could not put everything back. Press ⌘Z."), quiet: ok)
+        }
         // To open an app or a page the screen does not have to be read: it is faster and works without permission.
         if case .action(let a)? = Instant.parse(request, apps: apps, isBrowser: false, browser: browser), a.needsNoScreen {
             return try await single(a, state: ScreenState(appName: "", bundleID: ""), request: request, origin: .user)
@@ -421,6 +431,8 @@ public struct Engine: Sendable {
         if risky, case .allow = verdict, a.changesSomething, !(caution == .vital && a.isHarmless(on: state)) { verdict = .ask(L("The model marked this action as important.")) }
         // Kinetika may delete the cells it wrote itself without asking.
         if case .ask = verdict, a.wipes(on: state) != nil, await screen.ownsWhat(a, on: state) { verdict = .allow }
+        // Erasing the whole board and drawing it again is not how a board is changed, and the user would be asked for nothing.
+        if case .ask = verdict, case .board(let t) = a, BoardPlan.redraws(t) { return .denied("this would erase the whole board and draw it again. Change what is there in place, by its numbers. Only if the user really wants the board emptied, send \"- all\" alone, and draw after that.") }
         if case .allow = verdict, case .click(let id) = a, let decider, !checked, let e = state.element(id), e.kind != .field {
             verdict = await secondOpinion(decider, element: e, state: state, request: request)
             try Task.checkCancellation()
@@ -731,6 +743,7 @@ public struct Engine: Sendable {
             // A table is read whole at once: the model needs neither a picture nor to guess what is written where.
             var cells: [String] = []
             if Risk.isOffice(state), picture == nil || photo != nil, !unattended || Sheet.isMeant(request) { cells = await screen.sheet(fresh: !sheetSeen)?.lines ?? []; sheetSeen = true }
+            if Risk.isBoard(state), picture == nil || photo != nil, !unattended { cells = (await screen.whiteboard(fresh: !sheetSeen) ?? []).map { "board " + $0 }; sheetSeen = true }
             let beyond = cells + (whole.isEmpty ? await screen.beyond() : whole.map { "page" + $0 })
             await report(.thinking(until != nil ? (notes.count > 0 ? L("Working, found \(notes.count) so far") : L("Working")) : tier == .fast ? L("Thinking") : L("Thinking it through")))
             let (shown, real) = numbers.show(state)
@@ -1002,6 +1015,8 @@ public struct Engine: Sendable {
                 // The same is looked for in another part of the window: that is another attempt.
                 var mark = what + "|" + state.signature
                 if case .find(_, let near) = p.action { mark += "|\(near ?? 0)" }
+                // Another change on the board is another step, although the labels of the page stay the same.
+                if case .board(let t) = p.action { mark += "|" + t }
                 // One answer is one attempt: several ⌘W or arrow keys in a row do not mean that nothing changes.
                 if !p.action.isOverlay, tried.insert(mark).inserted { seen[mark, default: 0] += 1 }
                 if seen[mark, default: 0] >= 3, until != nil {
@@ -1352,7 +1367,7 @@ public struct Engine: Sendable {
         case .scroll, .fit: return L("Scrolled.")
         case .wait: return L("Waited.")
         case .mark: return L("Marked.")
-        case .sketch, .addSketch: return L("Drawn.")
+        case .sketch, .addSketch, .board: return L("Drawn.")
         case .clearMarks: return L("Cleared.")
         case .ask, .long, .note, .todo, .lines: return ""
         case .follow: return L("Reading along.")

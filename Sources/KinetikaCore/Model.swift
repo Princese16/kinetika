@@ -232,6 +232,9 @@ public enum Action: Equatable, Sendable {
     /// Selects a range of cells and, if asked, deletes what is in it or fits the width of the columns.
     case range(String, clear: Bool, fit: Bool = false)
 
+    /// Draws and edits on an open Excalidraw board: one thing per line (`BoardPlan`).
+    case board(String)
+
     /// It is only drawn over the screen or a picture is saved: nothing changes in the app.
     public var isFind: Bool { if case .find = self { true } else { false } }
     public var isOverlay: Bool { switch self { case .mark, .follow, .unfollow, .sketch, .addSketch, .clearMarks, .rule, .dropRule, .record, .stopRecord, .screenshot, .remember, .forget, .aside, .ask, .long, .camera, .job, .note, .todo: true; default: false } }
@@ -280,6 +283,7 @@ public enum Action: Equatable, Sendable {
             case .check: return L("Tick") + what; case .cross: return L("Cross") + what; case .highlight: return L("Highlight") + what }
         case .sketch: return L("Draw a sketch")
         case .addSketch: return L("Add to the drawing")
+        case .board(let t): return BoardPlan.deletes(t) ? L("Erase on the board") : L("Draw on the board")
         case .clearMarks: return L("Clear the drawings")
         case .bar(let n): return L("Press “\(n)” in the menu bar")
         case .aside: return L("Move Kinetika's pointer")
@@ -339,7 +343,7 @@ public enum Action: Equatable, Sendable {
         case .scroll, .fit: return L("Scrolling")
         case .wait: return L("Waiting")
         case .mark(let m): switch m.shape { case .underline: return L("Underlining"); case .circle: return L("Circling"); case .arrow: return L("Showing"); case .check, .cross, .highlight: return L("Marking") }
-        case .sketch, .addSketch: return L("Drawing")
+        case .sketch, .addSketch, .board: return L("Drawing")
         case .clearMarks: return L("Clearing")
         case .aside: return ""
         case .ask: return L("Asking")

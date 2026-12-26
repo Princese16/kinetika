@@ -210,8 +210,6 @@ Type here
 = Rašyk čia
 Send to Kinetika
 = Siųsti „Kinetikai“
-Or say: “{0}”
-= Arba sakyk: „{0}“
 No
 = Ne
 Yes
@@ -1196,5 +1194,39 @@ Find Kinetika in this list
 = Šiame sąraše rask „Kinetika“
 Select Kinetika in this list, then press −
 = Šiame sąraše pažymėk „Kinetika“ ir spausk −
+Please confirm you want to delete this
+= Patvirtink, kad nori tai ištrinti
+Please confirm you want to send this
+= Patvirtink, kad nori tai išsiųsti
+Please confirm you want to post this
+= Patvirtink, kad nori tai paskelbti
+Please confirm you want to pay for this
+= Patvirtink, kad nori už tai sumokėti
+Please confirm you want to do this
+= Patvirtink, kad nori tai padaryti
+To confirm, say “{0}”
+= Kad patvirtintum, sakyk „{0}“
+Working out what you mean…
+= Aiškinuosi, ką turi omeny…
+Erase the whole board?
+= Ištrinti visą lentą?
+Erase on the board
+= Trinti lentoje
+Draw on the board
+= Piešti lentoje
+This would erase everything on the board.
+= Tai ištrintų viską, kas yra lentoje.
+Editing
+= Taisau
+Erasing
+= Trinu
+Tidying
+= Tvarkau
+Undoing
+= Grąžinu
+Put everything back.
+= Viską grąžinau.
+I could not put everything back. Press ⌘Z.
+= Visko grąžinti nepavyko. Paspausk ⌘Z.
 """#
 }

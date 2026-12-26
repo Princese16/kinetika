@@ -210,8 +210,6 @@ Type here
 = ここに入力
 Send to Kinetika
 = Kinetikaに送る
-Or say: “{0}”
-= またはこう言ってください: 「{0}」
 No
 = いいえ
 Yes
@@ -1204,5 +1202,39 @@ Find Kinetika in this list
 = このリストでKinetikaを探す
 Select Kinetika in this list, then press −
 = このリストでKinetikaを選んで「−」を押す
+Please confirm you want to delete this
+= これを削除してよいか確認してください
+Please confirm you want to send this
+= これを送信してよいか確認してください
+Please confirm you want to post this
+= これを投稿してよいか確認してください
+Please confirm you want to pay for this
+= これを支払ってよいか確認してください
+Please confirm you want to do this
+= これを実行してよいか確認してください
+To confirm, say “{0}”
+= 確認するには「{0}」と言ってください
+Working out what you mean…
+= 意味を考えています…
+Erase the whole board?
+= ボード全体を消しますか？
+Erase on the board
+= ボードの内容を消す
+Draw on the board
+= ボードに描く
+This would erase everything on the board.
+= ボードの内容がすべて消えます。
+Editing
+= 編集しています
+Erasing
+= 消しています
+Tidying
+= 整えています
+Undoing
+= 元に戻しています
+Put everything back.
+= すべて元に戻しました。
+I could not put everything back. Press ⌘Z.
+= すべては元に戻せませんでした。⌘Zを押してください。
 """#
 }

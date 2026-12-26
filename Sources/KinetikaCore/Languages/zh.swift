@@ -210,8 +210,6 @@ Type here
 = 在这里打字
 Send to Kinetika
 = 发送给 Kinetika
-Or say: “{0}”
-= 或者说：“{0}”
 No
 = 否
 Yes
@@ -1204,5 +1202,39 @@ Find Kinetika in this list
 = 在此列表中找到 Kinetika
 Select Kinetika in this list, then press −
 = 在此列表中选中 Kinetika，然后按“−”
+Please confirm you want to delete this
+= 请确认你要删除它
+Please confirm you want to send this
+= 请确认你要发送它
+Please confirm you want to post this
+= 请确认你要发布它
+Please confirm you want to pay for this
+= 请确认你要为它付款
+Please confirm you want to do this
+= 请确认你要这样做
+To confirm, say “{0}”
+= 要确认，请说“{0}”
+Working out what you mean…
+= 正在理解你的意思…
+Erase the whole board?
+= 要清空整个画板吗？
+Erase on the board
+= 在画板上擦除
+Draw on the board
+= 在画板上画图
+This would erase everything on the board.
+= 这会清除画板上的所有内容。
+Editing
+= 正在修改
+Erasing
+= 正在擦除
+Tidying
+= 正在整理
+Undoing
+= 正在撤销
+Put everything back.
+= 已全部恢复。
+I could not put everything back. Press ⌘Z.
+= 没能全部恢复。请按 ⌘Z。
 """#
 }

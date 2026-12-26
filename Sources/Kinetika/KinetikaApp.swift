@@ -54,6 +54,7 @@ private final class PanelHost: NSHostingView<PanelView> {
         }
         #endif
         if NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").count > 1 { NSApp.terminate(nil); return }
+        KeyPlaces.start()
         makePanel()
         makeMenu()
         NSApp.mainMenu = Self.editMenu()
@@ -92,6 +93,7 @@ private final class PanelHost: NSHostingView<PanelView> {
         if CommandLine.arguments.contains("--check-gemini") { Task { await model.runGeminiCheck() } }
         if CommandLine.arguments.contains("--check-pointer") { Task { await model.runPointerCheck() } }
         if CommandLine.arguments.contains("--check-mouse") { Task { await model.runMouseCheck() } }
+        if let i = CommandLine.arguments.firstIndex(of: "--check-board"), CommandLine.arguments.count > i + 2 { let a = CommandLine.arguments; Task { await model.runBoardCheck(a[i + 1], folder: a[i + 2]) } }
         if CommandLine.arguments.contains("--check-window") { Task { await model.runWindowCheck() } }
         if CommandLine.arguments.contains("--check-picture") { Task { await model.runBlindCheck() } }
         if CommandLine.arguments.contains("--check-browser") { Task { await model.runBrowserCheck() } }

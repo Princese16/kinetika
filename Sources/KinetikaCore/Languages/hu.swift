@@ -210,8 +210,6 @@ Type here
 = Ide írj
 Send to Kinetika
 = Küldés a Kinetikának
-Or say: “{0}”
-= Vagy mondd: „{0}”
 No
 = Nem
 Yes
@@ -1196,5 +1194,39 @@ Find Kinetika in this list
 = Keresd meg a Kinetikát ebben a listában
 Select Kinetika in this list, then press −
 = Jelöld ki a Kinetikát ebben a listában, majd −
+Please confirm you want to delete this
+= Erősítsd meg, hogy ezt törölni szeretnéd
+Please confirm you want to send this
+= Erősítsd meg, hogy ezt el szeretnéd küldeni
+Please confirm you want to post this
+= Erősítsd meg, hogy ezt közzé szeretnéd tenni
+Please confirm you want to pay for this
+= Erősítsd meg, hogy ezt ki szeretnéd fizetni
+Please confirm you want to do this
+= Erősítsd meg, hogy ezt szeretnéd
+To confirm, say “{0}”
+= A megerősítéshez mondd: „{0}”
+Working out what you mean…
+= Átgondolom, mire gondolsz…
+Erase the whole board?
+= Törlöd az egész táblát?
+Erase on the board
+= Törlés a táblán
+Draw on the board
+= Rajzolás a táblán
+This would erase everything on the board.
+= Ez mindent törölne a tábláról.
+Editing
+= Szerkesztek
+Erasing
+= Törlök
+Tidying
+= Rendezek
+Undoing
+= Visszavonom
+Put everything back.
+= Minden újra olyan, mint előtte.
+I could not put everything back. Press ⌘Z.
+= Nem sikerült mindent visszaállítani. Nyomd meg: ⌘Z.
 """#
 }

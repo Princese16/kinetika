@@ -210,8 +210,6 @@ Type here
 = Γράψε εδώ
 Send to Kinetika
 = Αποστολή στην Kinetika
-Or say: “{0}”
-= Ή πες: «{0}»
 No
 = Όχι
 Yes
@@ -1196,5 +1194,39 @@ Find Kinetika in this list
 = Βρες την Kinetika σε αυτή τη λίστα
 Select Kinetika in this list, then press −
 = Επίλεξε την Kinetika σε αυτή τη λίστα και πάτησε −
+Please confirm you want to delete this
+= Επιβεβαίωσε ότι θέλεις να το διαγράψεις
+Please confirm you want to send this
+= Επιβεβαίωσε ότι θέλεις να το στείλεις
+Please confirm you want to post this
+= Επιβεβαίωσε ότι θέλεις να το δημοσιεύσεις
+Please confirm you want to pay for this
+= Επιβεβαίωσε ότι θέλεις να το πληρώσεις
+Please confirm you want to do this
+= Επιβεβαίωσε ότι θέλεις να το κάνεις
+To confirm, say “{0}”
+= Για επιβεβαίωση, πες «{0}»
+Working out what you mean…
+= Σκέφτομαι τι εννοείς…
+Erase the whole board?
+= Να σβηστεί όλος ο πίνακας;
+Erase on the board
+= Σβήσιμο στον πίνακα
+Draw on the board
+= Σχεδίαση στον πίνακα
+This would erase everything on the board.
+= Αυτό θα έσβηνε τα πάντα στον πίνακα.
+Editing
+= Διορθώνω
+Erasing
+= Σβήνω
+Tidying
+= Τακτοποιώ
+Undoing
+= Αναιρώ
+Put everything back.
+= Όλα είναι πάλι όπως πριν.
+I could not put everything back. Press ⌘Z.
+= Δεν μπόρεσα να τα επαναφέρω όλα. Πάτα ⌘Z.
 """#
 }

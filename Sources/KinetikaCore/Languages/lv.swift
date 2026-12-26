@@ -210,8 +210,6 @@ Type here
 = Raksti šeit
 Send to Kinetika
 = Sūtīt Kinetika
-Or say: “{0}”
-= Vai saki: “{0}”
 No
 = Nē
 Yes
@@ -1196,5 +1194,39 @@ Find Kinetika in this list
 = Atrodi Kinetika šajā sarakstā
 Select Kinetika in this list, then press −
 = Izvēlies Kinetika šajā sarakstā un nospied −
+Please confirm you want to delete this
+= Lūdzu, apstiprini, ka vēlies to izdzēst
+Please confirm you want to send this
+= Lūdzu, apstiprini, ka vēlies to nosūtīt
+Please confirm you want to post this
+= Lūdzu, apstiprini, ka vēlies to publicēt
+Please confirm you want to pay for this
+= Lūdzu, apstiprini, ka vēlies par to maksāt
+Please confirm you want to do this
+= Lūdzu, apstiprini, ka vēlies to darīt
+To confirm, say “{0}”
+= Lai apstiprinātu, saki “{0}”
+Working out what you mean…
+= Domāju, ko tu gribi teikt…
+Erase the whole board?
+= Vai izdzēst visu tāfeli?
+Erase on the board
+= Dzēst uz tāfeles
+Draw on the board
+= Zīmēt uz tāfeles
+This would erase everything on the board.
+= Tas izdzēstu visu, kas ir uz tāfeles.
+Editing
+= Laboju
+Erasing
+= Dzēšu
+Tidying
+= Sakārtoju
+Undoing
+= Atceļu
+Put everything back.
+= Viss ir atkal kā iepriekš.
+I could not put everything back. Press ⌘Z.
+= Neizdevās visu atjaunot. Nospied ⌘Z.
 """#
 }

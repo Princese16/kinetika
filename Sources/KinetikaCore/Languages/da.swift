@@ -210,8 +210,6 @@ Type here
 = Skriv her
 Send to Kinetika
 = Send til Kinetika
-Or say: “{0}”
-= Eller sig: “{0}”
 No
 = Nej
 Yes
@@ -1196,5 +1194,39 @@ Find Kinetika in this list
 = Find Kinetika på denne liste
 Select Kinetika in this list, then press −
 = Vælg Kinetika på denne liste, og tryk på −
+Please confirm you want to delete this
+= Bekræft, at du vil slette det her
+Please confirm you want to send this
+= Bekræft, at du vil sende det her
+Please confirm you want to post this
+= Bekræft, at du vil slå det her op
+Please confirm you want to pay for this
+= Bekræft, at du vil betale for det her
+Please confirm you want to do this
+= Bekræft, at du vil gøre det her
+To confirm, say “{0}”
+= Sig “{0}” for at bekræfte
+Working out what you mean…
+= Finder ud af, hvad du mener…
+Erase the whole board?
+= Vil du viske hele tavlen ud?
+Erase on the board
+= Visk ud på tavlen
+Draw on the board
+= Tegn på tavlen
+This would erase everything on the board.
+= Det her ville viske alt på tavlen ud.
+Editing
+= Retter
+Erasing
+= Visker ud
+Tidying
+= Ordner
+Undoing
+= Fortryder
+Put everything back.
+= Alt er sat tilbage.
+I could not put everything back. Press ⌘Z.
+= Jeg kunne ikke sætte alt tilbage. Tryk på ⌘Z.
 """#
 }

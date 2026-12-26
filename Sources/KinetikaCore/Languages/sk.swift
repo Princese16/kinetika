@@ -210,8 +210,6 @@ Type here
 = Píš sem
 Send to Kinetika
 = Poslať Kinetike
-Or say: “{0}”
-= Alebo povedz: „{0}“
 No
 = Nie
 Yes
@@ -1196,5 +1194,39 @@ Find Kinetika in this list
 = Nájdi Kinetiku v tomto zozname
 Select Kinetika in this list, then press −
 = Vyber Kinetiku v tomto zozname a stlač −
+Please confirm you want to delete this
+= Potvrď, že to chceš vymazať
+Please confirm you want to send this
+= Potvrď, že to chceš odoslať
+Please confirm you want to post this
+= Potvrď, že to chceš zverejniť
+Please confirm you want to pay for this
+= Potvrď, že to chceš zaplatiť
+Please confirm you want to do this
+= Potvrď, že to chceš urobiť
+To confirm, say “{0}”
+= Na potvrdenie povedz „{0}“
+Working out what you mean…
+= Premýšľam, čo máš na mysli…
+Erase the whole board?
+= Vymazať celú tabuľu?
+Erase on the board
+= Mazať na tabuli
+Draw on the board
+= Kresliť na tabuľu
+This would erase everything on the board.
+= Toto by vymazalo všetko na tabuli.
+Editing
+= Upravujem
+Erasing
+= Mažem
+Tidying
+= Usporadúvam
+Undoing
+= Vraciam späť
+Put everything back.
+= Všetko je zase ako predtým.
+I could not put everything back. Press ⌘Z.
+= Nepodarilo sa vrátiť všetko. Stlač ⌘Z.
 """#
 }

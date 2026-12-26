@@ -23,6 +23,10 @@ public struct Cue: Equatable, Sendable {
     public var cross = false
     /// Something will be typed in that place: the pointer turns into a dot and goes along with the text.
     public var writes = false
+    /// The pointer draws a line: it is put exactly here, without flying.
+    public var pulls = false
+    /// There is a lot to do: it flies faster.
+    public var hurry = false
     public init(text: String, at: CGPoint? = nil, taps: Bool = false, cross: Bool = false, writes: Bool = false) { self.text = text; self.at = at; self.taps = taps; self.cross = cross; self.writes = writes }
 }
 
@@ -32,7 +36,7 @@ public actor AXScreen: Screen {
     struct Reading { var state: ScreenState; var refs: [Int: Ref]; var pid: pid_t; var window: CGRect; var web: AXUIElement?; var popped = false }
 
     /// This number marks our own keys and clicks so that they are not taken for the user's.
-    public static let eventMark: Int64 = 0x52414E4B41
+    public static let eventMark: Int64 = 0x4B494E4554
 
     var current: Reading?
     /// The icon in the menu bar or the Dock that was pressed and whose menu may be open now.
@@ -55,6 +59,10 @@ public actor AXScreen: Screen {
     var newBook = false
     /// The last range selected by Kinetika itself, the results of formulas for the model and the place that was already warned about.
     var picked: Area?, note: String?, warned = ""
+    /// The board as it was last read, and what was put there one by one.
+    var boardSeen: BoardRead?, boardWork = BoardPast.Work(), boardLaid: Set<String> = [], boardRaw = ""
+    /// How to draw now: faster in a big diagram; with the laser if the browser does not notice the mouse; the lock of the tools and the colours of the pen.
+    var boardQuick = false, boardLaser = false, boardLocked = false, boardInk: String?, boardStyle: Tint?, boardPen: (String, String)?
     /// Which part of the screen the last picture showed.
     var shot: CGRect?
     /// The last window of an app that does not show its buttons: the picture, the place and the text read from it.
@@ -220,6 +228,7 @@ public actor AXScreen: Screen {
         switch action {
         case .cells(let at, let t, let look): return await put(Cells.grid(t), at: at, replaces: true, look: look)
         case .range(let at, let clear, let fit): return await select(at, clear: clear, fit: fit)
+        case .board(let t): return await drawBoard(t)
         case .fill(let t?) where Risk.isOffice(state) && state.elements.contains(where: Self.isNameBox): return await put(Cells.grid(t), at: nil, replaces: false)
         case .openApp(let name): return await openApp(name)
         case .bar(let name): return await pressBar(name)
@@ -685,7 +694,7 @@ public actor AXScreen: Screen {
         switch action {
         case .type, .replace, .wait, .mark, .follow, .unfollow, .lines, .sketch, .addSketch, .clearMarks, .rule, .dropRule, .record, .stopRecord, .screenshot, .remember, .forget, .aside, .ask, .long, .camera, .job, .note, .todo: least = 0.08; most = 0.08
         case .fill: least = 0.5; most = 2
-        case .cells, .range: least = 0.05; most = 0.05
+        case .cells, .range, .board: least = 0.05; most = 0.05
         case .scroll, .find, .fit: least = 0.12; most = 0.12
         case .openURL: least = 0.9; most = 7
         case .openApp: least = 0.3; most = 4

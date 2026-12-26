@@ -210,8 +210,6 @@ Type here
 = Пиши тук
 Send to Kinetika
 = Изпрати на Kinetika
-Or say: “{0}”
-= Или кажи: „{0}“
 No
 = Не
 Yes
@@ -1196,5 +1194,39 @@ Find Kinetika in this list
 = Намери Kinetika в този списък
 Select Kinetika in this list, then press −
 = Избери Kinetika в този списък, после натисни −
+Please confirm you want to delete this
+= Потвърди, че искаш да изтриеш това
+Please confirm you want to send this
+= Потвърди, че искаш да изпратиш това
+Please confirm you want to post this
+= Потвърди, че искаш да публикуваш това
+Please confirm you want to pay for this
+= Потвърди, че искаш да платиш това
+Please confirm you want to do this
+= Потвърди, че искаш да направиш това
+To confirm, say “{0}”
+= За да потвърдиш, кажи „{0}“
+Working out what you mean…
+= Обмислям какво имаш предвид…
+Erase the whole board?
+= Да изтрия ли цялата дъска?
+Erase on the board
+= Изтриване на дъската
+Draw on the board
+= Рисуване на дъската
+This would erase everything on the board.
+= Това би изтрило всичко на дъската.
+Editing
+= Поправям
+Erasing
+= Изтривам
+Tidying
+= Подреждам
+Undoing
+= Връщам назад
+Put everything back.
+= Всичко е отново както преди.
+I could not put everything back. Press ⌘Z.
+= Не успях да върна всичко. Натисни ⌘Z.
 """#
 }

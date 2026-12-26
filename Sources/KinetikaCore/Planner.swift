@@ -53,7 +53,7 @@ public enum PlannerWire {
                 "items": [
                     "type": "object", "additionalProperties": false, "required": ["do", "id", "text", "at", "risky"],
                     "properties": [
-                        "do": ["type": "string", "enum": ["click", "type", "replace", "press", "open", "close", "quit", "tabs", "url", "scroll", "fit", "find", "wait", "underline", "circle", "arrow", "clear", "screenshot", "remember", "forget", "pointer", "ask", "long", "note", "todo", "fill", "double", "right", "drag", "select", "format", "attach", "check", "cross", "highlight", "sketch", "sketchadd", "follow", "unfollow", "lines", "rule", "unrule", "record", "stoprecord", "camera", "pause", "resume", "drop", "teach", "cells", "range", "bar"]],
+                        "do": ["type": "string", "enum": ["click", "type", "replace", "press", "open", "close", "quit", "tabs", "url", "scroll", "fit", "find", "wait", "underline", "circle", "arrow", "clear", "screenshot", "remember", "forget", "pointer", "ask", "long", "note", "todo", "fill", "double", "right", "drag", "select", "format", "attach", "check", "cross", "highlight", "sketch", "sketchadd", "board", "follow", "unfollow", "lines", "rule", "unrule", "record", "stoprecord", "camera", "pause", "resume", "drop", "teach", "cells", "range", "bar"]],
                         "id": ["type": ["integer", "null"]], "text": ["type": ["string", "null"]],
                         "at": ["type": ["array", "null"], "items": ["type": "integer"]], "risky": ["type": "boolean"],
                     ],
@@ -66,6 +66,8 @@ public enum PlannerWire {
     static let riskAll = "sends, publishes, deletes, buys, pays, signs in, accepts terms, shares or changes settings"
     static let riskVital = "itself irreversibly sends or publishes something, deletes something, places an order, buys, pays or transfers money. Opening, reading, navigating, drafting, signing in, searching and ordinary settings are risky=false"
 
+    /// Whether these instructions want actions and not a plain answer: only then may the answer be forced into JSON.
+    public static func plans(_ system: String) -> Bool { system.contains("\"actions\"") || system.contains("done=true") }
     public static func system(_ caution: Caution, in lang: Lang = .now) -> String {
         let s = caution == .all ? system : system.replacingOccurrences(of: riskAll, with: riskVital)
         return lang == .en ? s : s.replacingOccurrences(of: "The user talks to you in English.", with: "The user talks to you in \(lang.english).") + "\n\n" + other(lang)
@@ -138,6 +140,7 @@ public enum PlannerWire {
       Example: "box 0 0 260 110 | You\nbox 420 0 260 110 blue | Kinetika\narrow 1 > 2 | you speak". Leave at least 150 between boxes that are joined by an arrow with words, make boxes about 260 by 110, and never let things overlap. Few words, in the user's language. For a picture use several simple paths and ovals with fill. With at = null it appears on a sheet of paper in a free place on the screen; the user can drag or close it. To draw over something that is on the screen (a plan on a photo, a route on a map), take a picture first (look=true) and give at = [left, top, right, bottom]; 0 to 1000 then mean that place. A new sketch replaces the previous one, so use it only for something new. Send it with done=true and say="" unless words are needed.
     - sketchadd: goes on with the sketch that is already on the screen, like a person with the same pen: everything there stays as it is and only the new lines are drawn. text = only the new lines, in the same coordinates, in the order a person would draw them. In arrow 1 > 2 the counting goes on over the old boxes and ovals and the new ones. "- " and a line of the sketch (its beginning is enough) rubs that line out; to move or recolour something, rub it out and draw it anew. \
     Always use it when the user wants anything added, changed, filled in or removed in your sketch, and in a game on paper: first draw the user's move exactly where they said, then your own, both in one sketchadd. Never send the old lines again.
+    - board: draws and edits on a real Excalidraw board (excalidraw.com). Use it only when that board is in front or the user names Excalidraw; otherwise use sketch. If it is not open, first send url https://excalidraw.com alone; the guide for this action comes when the board is open.
     - clear: remove your earlier drawings.
     - ask: text = one very short question in the user's language (at most 10 words), then up to 4 short answers separated by |, for example "Up to what price?|€500|€1000". Alone in its turn, with done=false. Never put a question in say.
     - long: starts a long job, see "Long jobs". text = the whole job in your own words with every wish of the user. id = null: the job needs what is written on the pages (facts, prices, opinions, comparing, summing up), and the user watches it in the browser; every new page is then read to its end. id = 2: the job is to get hold of a thing or to do something, and the text of the pages does not matter (a clip, a picture, a song, a file or program to download, a place to buy or book, settings, sorting); then no page is read through, you only look at what is needed. Decide by what the user will have in the end: knowledge (null) or a thing (2). If this turns out wrong during the job, send long again with the other id. id = 1 only if the user asked for the background; then nothing may open or come to the front on the screen, so use no other action. The background can only search and read public web pages: if the job needs the user's own apps or accounts, finish with done=true and say that briefly.
@@ -266,10 +269,10 @@ public enum PlannerWire {
         if state.elements.isEmpty { s += "(no readable elements)\n" }
         if cut { s += "(list cut: more elements exist, scroll or narrow down)\n" }
         // A page that was read to the end gets more room.
-        var room = beyond.contains { $0.hasPrefix("page") || $0.hasPrefix("cells") } ? 26_000 : 14_000
+        var room = beyond.contains { l in ["page", "cells", "board"].contains { l.hasPrefix($0) } } ? 26_000 : 14_000
         for b in beyond {
-            let side = b.hasPrefix("cells") ? "cells" : b.hasPrefix("above") ? "above" : b.hasPrefix("page") ? "page" : "below"
-            let l = side + " " + quote(Text.clip(String(b.dropFirst(side.count)), side == "cells" ? 1_500 : 600)) + "\n"
+            let side = b.hasPrefix("cells") ? "cells" : b.hasPrefix("board") ? "board" : b.hasPrefix("above") ? "above" : b.hasPrefix("page") ? "page" : "below"
+            let l = side + " " + quote(Text.clip(String(b.dropFirst(side.count)), side == "cells" || side == "board" ? 1_500 : 600)) + "\n"
             room -= l.count
             if room < 0 { s += "(more text further on)\n"; break }
             s += l
@@ -449,6 +452,7 @@ public enum PlannerWire {
         case "clear": return .clearMarks
         case "sketch": return text.flatMap(Sketch.init).map { .sketch($0, at: box(r)) }
         case "sketchadd": return text.flatMap { Text.collapse($0).isEmpty ? nil : .addSketch($0) }
+        case "board": return text.flatMap { Text.collapse($0).isEmpty ? nil : .board($0) }
         case "ask": return text.flatMap { Question($0) != nil ? .ask($0) : nil }
         case "long": return .long(Text.clip(text ?? "", 1_200), background: id == 1, reads: id != 2)
         case "note": return text.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : .note($0) }

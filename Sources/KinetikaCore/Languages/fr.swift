@@ -210,8 +210,6 @@ Type here
 = Écris ici
 Send to Kinetika
 = Envoyer à Kinetika
-Or say: “{0}”
-= Ou dis : « {0} »
 No
 = Non
 Yes
@@ -1196,5 +1194,39 @@ Find Kinetika in this list
 = Trouve Kinetika dans cette liste
 Select Kinetika in this list, then press −
 = Sélectionne Kinetika dans cette liste, puis −
+Please confirm you want to delete this
+= Confirme que tu veux supprimer ceci
+Please confirm you want to send this
+= Confirme que tu veux envoyer ceci
+Please confirm you want to post this
+= Confirme que tu veux publier ceci
+Please confirm you want to pay for this
+= Confirme que tu veux payer ceci
+Please confirm you want to do this
+= Confirme que tu veux faire ceci
+To confirm, say “{0}”
+= Pour confirmer, dis « {0} »
+Working out what you mean…
+= Je cherche ce que tu veux dire…
+Erase the whole board?
+= Effacer tout le tableau ?
+Erase on the board
+= Effacer sur le tableau
+Draw on the board
+= Dessiner sur le tableau
+This would erase everything on the board.
+= Cela effacerait tout ce qui est sur le tableau.
+Editing
+= Je modifie
+Erasing
+= J'efface
+Tidying
+= Je range
+Undoing
+= J'annule
+Put everything back.
+= Tout est remis comme avant.
+I could not put everything back. Press ⌘Z.
+= Je n'ai pas pu tout remettre comme avant. Appuie sur ⌘Z.
 """#
 }

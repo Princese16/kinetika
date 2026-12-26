@@ -32,6 +32,8 @@ import SwiftUI
         m.stop(nil); m.busy = false; m.title = ""; m.toast = nil
         m.question = .init(q: Question(DayLimit.question(10_120_000, limit: 10_000_000))!); scene(m, nil, dir + "/a3.png"); m.question = nil
         m.pending = PendingApproval(approval: Approval(what: L("Press: \(ElementKind.button.title) “\("Send")”"), why: "", app: "Mail", details: ["alex@example.com"]), deadline: Date().addingTimeInterval(45)); scene(m, nil, dir + "/a4.png"); m.pending = nil
+        m.pending = PendingApproval(approval: Approval(what: L("Press: \(ElementKind.button.title) “\("Buy now")”"), why: "", app: "Shop", details: ["€45"]), deadline: Date().addingTimeInterval(45)); scene(m, nil, dir + "/a9.png"); m.pending = nil
+        m.pending = PendingApproval(approval: Approval(what: L("Erase on the board"), why: L("This would erase everything on the board."), app: "Safari", details: []), deadline: Date().addingTimeInterval(45)); scene(m, nil, dir + "/a10.png"); m.pending = nil
         m.typing = true; m.input = ""; scene(m, nil, dir + "/a5.png"); m.typing = false
         m.reply = .init(text: L("I don't remember passwords, cards or ID numbers.")); scene(m, nil, dir + "/a6.png"); m.reply = nil
         m.on = false; m.resting = true; scene(m, nil, dir + "/a7.png"); m.resting = false

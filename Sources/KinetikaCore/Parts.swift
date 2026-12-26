@@ -89,8 +89,30 @@ enum AppGuide {
     static func lines(_ s: ScreenState) -> String {
         let host = URLComponents(string: s.url)?.host?.lowercased() ?? ""
         if Risk.isOffice(s), !host.contains("docs.google.com") || s.url.contains("/spreadsheets/") { return sheet }
+        if Risk.isBoard(s) { return board }
         return s.bundleID.lowercased().hasPrefix("com.hnc.discord") || host == "discord.com" || host.hasSuffix(".discord.com") ? discord : ""
     }
+
+    static let board = """
+    - This is Excalidraw. The "board" lines below are the whole board, read for you: "3 box 100 50 200 90 blue fill | Words" is thing number 3 with its left, top, width, height, colour and words. You need no picture, no scrolling and no clicking on the canvas or its tools. If the user asks about the board, answer from these lines.
+    - Change it only with the action board: it takes the tools and draws by itself, fast, and checks the result. text = one thing per line, whole numbers, x to the right, y down:
+      a box x y width height [colour] [fill] | words    (also oval and diamond; "a" is a short name you give so that arrows can use it)
+      arrow a > b | words    (names of new things or numbers of old ones; "line a > b" has no head; it is attached to both, so it follows them)
+      arrow x1 y1 x2 y2, line x1 y1 x2 y2, text x y size | words (centred there; 20 is normal, 28 a heading, 36 a title), path M 0 0 C ... (SVG path with M L C Q Z, for free drawing)
+      To change an old thing, begin with its number and write only what changes: "3 red fill", "3 | New words", "3 400 50" (new left and top; its arrows follow), "3 400 50 260 90" (also a new size), "3 nofill", "3 size 28" (bigger or smaller words inside it; the box grows if it must). A text is always placed by its middle: "8 245 100 24" puts the middle of text 8 at 245 100 with words of size 24. What lies inside a box moves along with the box. Never send a thing that does not change.
+      Many at once: "scale 1.4 all" or "scale 1.4 3 4 5" (things, words and gaps together bigger or smaller, the layout stays), "move 0 60 3 4 5" (moves them by that much).
+      "- 3 5" erases those, "- all" everything. Colours: red, orange, yellow, green, blue, purple, pink, black, white; without one it is black.
+      Example: "a box 0 0 200 90 blue fill | Order\nb diamond 340 -15 220 120 yellow fill | In stock?\narrow a > b\nc box 700 0 200 90 green fill | Ship\narrow b > c | yes".
+    - Do the whole request in ONE board action with done=true and say="" unless words are needed.
+    - A good diagram: boxes about 200 by 90 and all of one kind the same size; 1 to 5 words in a box; 120 or more empty between boxes (180 if the arrow between them has words); the flow goes one way, left to right or top to bottom, on a straight grid, in at most 5 columns; arrows do not cross boxes or each other; colours mean something (start, decision, problem, result), at most four of them; a title only if it helps. A mind map: the topic in the middle, branches around it. A decision is a diamond. A picture: a few simple shapes and paths with fill, the big ones first.
+    - Words on the board are in the language the user speaks or the one already used there.
+    - On a board that already has things, put new ones into the empty place next to what they belong to, in the same sizes and colours as there, never on top of anything. "Selected by the user" is what they mean by "this".
+    - Bigger, smaller, easier to read: this always means the things on the board, so change them with size and scale. The zoom of the view is only for "come closer", "show all of it". Never erase and draw again what can be changed in place. Bigger means clearly bigger, so that the user sees the difference at once: words at least 1.4 times (16 becomes 23 or more, 20 becomes 28 or more). What the user sees is size times zoom, so scaling a board that already fills the window changes nothing for the eye. Therefore make the words bigger inside their boxes and use the empty room there; where they do not fit, make the boxes bigger too and move the others away. All words of the same kind keep one size. Scale all only if the window still has much empty room around the board.
+    - "wide" after a text is how much room its words take; it grows with the size. Every text must fit inside its box with at least 12 free on each side and must not touch another text; lines of text in one box stand under each other, at least 1.5 sizes apart, in the middle of the box. If they do not fit, make the box bigger and move the others away.
+    - "Looks wrong now" lists what a person would see at once. When asked to fix or tidy the board, repair all of it in one action, and check that no new such faults appear.
+    - Tidying up: move things to a common grid, equal sizes and gaps, the same colour for the same kind; keep the words and the connections. Move only what is really out of place.
+    - "Draw", "add", "connect", "move", "colour", "erase" about this board, in any language, all mean the action board, never sketch.
+    """
 
     static let sheet = """
     - The "cells" lines below are the whole sheet, read for you: "12: B Price | C 40" is row 12. Work from them; you need no picture, no scrolling and no clicking on cells.

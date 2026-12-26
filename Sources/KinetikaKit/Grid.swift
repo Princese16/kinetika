@@ -331,6 +331,7 @@ extension AXScreen {
     }
 
     public func ownsWhat(_ action: Action, on state: ScreenState) async -> Bool {
+        if case .board(let t) = action { return ownsBoard(t) }
         guard let w = action.wipes(on: state) else { return false }
         var area = picked
         if case .range(let t, _, _) = action { if t.contains("!") { return false }; area = Area(t) }
