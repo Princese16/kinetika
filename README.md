@@ -19,6 +19,12 @@
 
 <p align="center"><sub>Drawn by the app itself with invented content.</sub></p>
 
+| [![Video: a quick tour of Kinetika](docs/images/video-tour.png)](docs/video/kinetika-tour.mp4) | [![Video: one errand from question to sent e-mail](docs/images/video-errand.png)](docs/video/kinetika-errand.mp4) |
+|:---:|:---:|
+| **A quick tour** (24 s, with sound) | **One errand, start to finish** (28 s, with sound) |
+
+<p align="center"><sub>Both videos are animated previews, not screen recordings.</sub></p>
+
 Kinetika is a small helper that lives in your menu bar. You say or type what you want, and it does it on your screen: it reads the window in front, moves its own green pointer, presses buttons and types for you. Use your ChatGPT or another subscription, an API key, or a model that runs on your own Mac.
 
 > [!WARNING]
