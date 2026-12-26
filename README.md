@@ -19,7 +19,7 @@
 
 <p align="center"><sub>Drawn by the app itself with invented content.</sub></p>
 
-| [![Video: a quick tour of Kinetika](docs/images/video-tour.png)](https://cdn.jsdelivr.net/gh/Princese16/kinetika@b5ab39cef4a10eb1b216b4700352750a722af98b/docs/video/kinetika-tour.mp4) | [![Video: one errand from question to sent e-mail](docs/images/video-errand.png)](https://cdn.jsdelivr.net/gh/Princese16/kinetika@b5ab39cef4a10eb1b216b4700352750a722af98b/docs/video/kinetika-errand.mp4) |
+| [![Video: a quick tour of Kinetika](docs/images/video-tour.png)](https://cdn.jsdelivr.net/gh/Princese16/kinetika@b5ab39cef4a10eb1b216b4700352750a722af98b/docs/video/kinetika-tour.mp4) | [![Video: one errand from question to sent e-mail](docs/images/video-errand.png)](https://cdn.jsdelivr.net/gh/Princese16/kinetika@2473a55b13b8b8add473178f193116fa77efbbc6/docs/video/kinetika-errand.mp4) |
 |:---:|:---:|
 | **A quick tour** (24 s, with sound) | **One errand, start to finish** (28 s, with sound) |
 
