@@ -8,9 +8,22 @@ import SwiftUI
     @MainActor static func main() {
         let app = NSApplication.shared
         #if DEBUG
-        if let i = CommandLine.arguments.firstIndex(of: "--pictures") { if CommandLine.arguments.contains("--page") { PageShots.run(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--language") { Shots.language(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--chat") { Shots.chat(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--glow") { Shots.glow(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--modes") { Shots.modes(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--rules") { Shots.duty(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--drawings") { Shots.art(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--writing") { Shots.writing(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--marks") { Shots.marks(CommandLine.arguments[i + 1]) } else { Shots.quiet(CommandLine.arguments[i + 1]) }; return }
+        if let i = CommandLine.arguments.firstIndex(of: "--pictures") { if CommandLine.arguments.contains("--outlines") { Shots.edges(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--page") { PageShots.run(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--language") { Shots.language(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--chat") { Shots.chat(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--glow") { Shots.glow(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--modes") { Shots.modes(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--rules") { Shots.duty(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--drawings") { Shots.art(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--writing") { Shots.writing(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--marks") { Shots.marks(CommandLine.arguments[i + 1]) } else { Shots.quiet(CommandLine.arguments[i + 1]) }; return }
         if let i = CommandLine.arguments.firstIndex(of: "--shots") { Shots.run(CommandLine.arguments[i + 1]); return }
         #endif
+        // `--check-contour FOLDER [PHOTO]`: only the contour check, without keys, settings or a model.
+        if let i = CommandLine.arguments.firstIndex(of: "--check-contour"), CommandLine.arguments.count > i + 1, let u = Bundle.main.url(forResource: "TestWindow", withExtension: "app") {
+            let o = CommandLine.arguments[i + 1], p = CommandLine.arguments.count > i + 2 ? CommandLine.arguments[i + 2] : SelfTest.photoPath
+            app.setActivationPolicy(.accessory)
+            Task { @MainActor in
+                let ink = Ink()
+                try? FileManager.default.createDirectory(atPath: o, withIntermediateDirectories: true)
+                let r = await SelfTest.contour(app: u, catalog: AppCatalog(), photo: p, draw: { @MainActor d in ink.add(d) }, out: o)
+                try? (r.map { "\($0.ok ? "OK" : "ERROR") \($0.name) \($0.detail)" } + ["done"]).joined(separator: "\n").write(toFile: o + "/report.txt", atomically: true, encoding: .utf8)
+                exit(0)
+            }
+            app.run(); return
+        }
         let delegate = AppDelegate()
         app.delegate = delegate
         app.setActivationPolicy(.accessory)

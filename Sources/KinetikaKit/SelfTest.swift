@@ -105,6 +105,27 @@ public enum SelfTest {
         return out
     }
 
+    public static let photoPath = "/Library/User Pictures/Animals/Zebra.heic"
+    /// A photo in the test window: the animal in it is traced, and not the whole window. `out`: where to put a picture with the drawing.
+    public static func contour(app url: URL, catalog: AppCatalog, photo: String = Self.photoPath, point: @escaping @Sendable (Cue) async -> Void = { _ in }, draw: @escaping @Sendable (Drawing) async -> Void, out dir: String? = nil) async -> [CheckResult] {
+        guard AXScreen.canSee, FileManager.default.fileExists(atPath: photo) else { return [] }
+        let name = L("Traces the edge of a thing"), c = NSWorkspace.OpenConfiguration()
+        c.activates = true; c.createsNewApplicationInstance = true; c.arguments = ["--photo", photo]
+        guard let a = try? await NSWorkspace.shared.openApplication(at: url, configuration: c) else { return [CheckResult(name: name, ok: false, detail: "no window")] }
+        defer { a.terminate() }
+        final class Kept: @unchecked Sendable { var d: Drawing? }
+        let kept = Kept(), screen = AXScreen(catalog: catalog, point: point, draw: { d in kept.d = d; await draw(d) })
+        for _ in 0..<40 { if NSWorkspace.shared.frontmostApplication?.processIdentifier == a.processIdentifier { break }; try? await Task.sleep(for: .milliseconds(100)) }
+        try? await Task.sleep(for: .milliseconds(700))
+        guard let s = try? await screen.snapshot() else { return [CheckResult(name: name, ok: false, detail: "not read")] }
+        let t = Date(), r = await screen.perform(.mark(Mark(.outline)), on: s), took = Date().timeIntervalSince(t)
+        let w = await screen.current?.window ?? .zero, q = kept.d?.rects.first ?? .zero
+        // The animal takes up a part of the window, the line has many points, and the drawing stays in its place.
+        let ok = r == .done && w.contains(CGPoint(x: q.midX, y: q.midY)) && q.width * q.height > 0.3 * w.width * w.height && q.minY > w.minY + 40 && (kept.d?.edge.first?.count ?? 0) > 200 && kept.d?.anchor.check() == .at([q])
+        if let dir { try? await Task.sleep(for: .milliseconds(2600)); if let i = await screen.proof(w, pid: a.processIdentifier) { try? NSBitmapImageRep(cgImage: i).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/contour.png")) } }
+        return [CheckResult(name: name, ok: ok, detail: String(format: "%.2f s ", took) + "\(r) window \(w) thing \(q) points \(kept.d?.edge.first?.count ?? 0) \(String(describing: kept.d?.anchor.check()))")]
+    }
+
     public static func drawing(app url: URL, catalog: AppCatalog, point: @escaping @Sendable (Cue) async -> Void, draw: @escaping @Sendable (Drawing) async -> Void, wipe: @escaping @Sendable () async -> Void) async -> [CheckResult] {
         var out: [CheckResult] = []
         func add(_ n: String, _ ok: Bool, _ d: String = "") { out.append(CheckResult(name: n, ok: ok, detail: d)) }

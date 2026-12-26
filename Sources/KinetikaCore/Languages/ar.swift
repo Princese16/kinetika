@@ -1236,5 +1236,11 @@ Put everything back.
 = عاد كل شيء كما كان.
 I could not put everything back. Press ⌘Z.
 = لم أتمكن من إعادة كل شيء. اضغط ⌘Z.
+Trace the outline
+= رسم المحيط الخارجي
+Tracing
+= أرسم المحيط
+Traces the edge of a thing
+= يرسم على حافة الشيء
 """#
 }

@@ -1228,5 +1228,11 @@ Put everything back.
 = Усе знову як було.
 I could not put everything back. Press ⌘Z.
 = Не вдалося повернути все. Натисни ⌘Z.
+Trace the outline
+= Обвести контур
+Tracing
+= Обводжу контур
+Traces the edge of a thing
+= Обводить край предмета
 """#
 }

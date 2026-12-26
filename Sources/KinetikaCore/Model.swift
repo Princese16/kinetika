@@ -280,7 +280,7 @@ public enum Action: Equatable, Sendable {
         case .mark(let m):
             let what = m.text.map { L(" “\(Text.clip($0, 60))”") } ?? m.id.flatMap { state?.element($0)?.name }.map { L(" “\(Text.clip($0, 60))”") } ?? ""
             switch m.shape { case .underline: return L("Underline") + what; case .circle: return L("Circle") + what; case .arrow: return L("Show") + what
-            case .check: return L("Tick") + what; case .cross: return L("Cross") + what; case .highlight: return L("Highlight") + what }
+            case .check: return L("Tick") + what; case .cross: return L("Cross") + what; case .highlight: return L("Highlight") + what; case .outline: return L("Trace the outline") }
         case .sketch: return L("Draw a sketch")
         case .addSketch: return L("Add to the drawing")
         case .board(let t): return BoardPlan.deletes(t) ? L("Erase on the board") : L("Draw on the board")
@@ -342,7 +342,7 @@ public enum Action: Equatable, Sendable {
         case .find: return L("Searching")
         case .scroll, .fit: return L("Scrolling")
         case .wait: return L("Waiting")
-        case .mark(let m): switch m.shape { case .underline: return L("Underlining"); case .circle: return L("Circling"); case .arrow: return L("Showing"); case .check, .cross, .highlight: return L("Marking") }
+        case .mark(let m): switch m.shape { case .underline: return L("Underlining"); case .circle: return L("Circling"); case .arrow: return L("Showing"); case .check, .cross, .highlight: return L("Marking"); case .outline: return L("Tracing") }
         case .sketch, .addSketch, .board: return L("Drawing")
         case .clearMarks: return L("Clearing")
         case .aside: return ""

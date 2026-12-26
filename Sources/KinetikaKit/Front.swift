@@ -25,6 +25,16 @@ import KinetikaCore
     /// The app the user works with: the one in front, or the one below Kinetika's own window.
     public nonisolated static func working() -> NSRunningApplication? { isOwn ? beneath() : NSWorkspace.shared.frontmostApplication }
 
+    /// Whether the desktop itself is seen here: of five spots at most one is covered by the windows of apps.
+    nonisolated static func desk(_ r: CGRect) -> Bool {
+        let all = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []).compactMap { w -> CGRect? in
+            guard w[kCGWindowLayer as String] as? Int == 0, w[kCGWindowOwnerPID as String] as? pid_t != getpid(), (w[kCGWindowAlpha as String] as? Double ?? 1) > 0 else { return nil }
+            return (w[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) }
+        }
+        let spots = [(0.5, 0.5), (0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)].map { CGPoint(x: r.minX + r.width * $0.0, y: r.minY + r.height * $0.1) }
+        return spots.filter { p in all.contains { $0.contains(p) } }.count <= 1
+    }
+
     /// Whether the user has just changed something in Kinetika's window: then the keyboard is not taken from it.
     private static var inUse: Bool {
         guard NSApp?.keyWindow?.styleMask.contains(.titled) == true else { return false }

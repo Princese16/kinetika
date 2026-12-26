@@ -1228,5 +1228,11 @@ Put everything back.
 = Viską grąžinau.
 I could not put everything back. Press ⌘Z.
 = Visko grąžinti nepavyko. Paspausk ⌘Z.
+Trace the outline
+= Apvesti kontūrą
+Tracing
+= Apvedu
+Traces the edge of a thing
+= Apveda daikto kraštą
 """#
 }

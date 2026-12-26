@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import Foundation
 import Testing
@@ -63,6 +64,41 @@ private let trial = ProcessInfo.processInfo.environment["KINETIKA_TRIAL"].flatMa
             e.append(["id": "r\(k)", "type": "arrow", "x": x.x, "y": x.y, "width": abs(y.x - x.x), "height": abs(y.y - x.y), "points": [[0, 0], [y.x - x.x, y.y - x.y]], "endArrowhead": "arrow", "strokeColor": "#1e1e1e", "startBinding": ["elementId": "s\(a)"], "endBinding": ["elementId": "s\(b)"]])
         }
         return String(decoding: try! JSONSerialization.data(withJSONObject: ["type": "excalidraw/clipboard", "elements": e]), as: UTF8.self)
+    }
+
+    /// A photo instead of the user's screen: whether the model chooses the outline and hits the thing.
+    /// KINETIKA_TRIAL_PHOTOS: a folder with zebra.jpg (one animal) and three.jpg (a parrot, a guitar and a flower next to each other).
+    private actor PhotoDesk: Screen {
+        let file: String; var log: [String] = [], traced = 0, sketched = 0, circled = 0
+        init(_ f: String) { file = f }
+        func snapshot() async throws -> ScreenState { ScreenState(appName: "Finder", bundleID: "com.apple.finder", windowTitle: "", elements: [ScreenElement(id: 1, kind: .button, label: "New folder", x: 1300, y: 60)]) }
+        func settle(after a: KinetikaCore.Action) async {}
+        func picture(window: Bool) async -> Data? { log.append("picture"); return try? Data(contentsOf: URL(fileURLWithPath: file)) }
+        func perform(_ a: KinetikaCore.Action, on s: ScreenState) async -> ActionResult {
+            if case .sketch = a { sketched += 1 }
+            if case .mark(let m) = a, m.shape == .circle { circled += 1 }
+            guard case .mark(let m) = a, m.shape == .outline else { log.append(String("\(a)".prefix(160))); return .done }
+            guard let i = (try? Data(contentsOf: URL(fileURLWithPath: file))).flatMap(NSBitmapImageRep.init(data:))?.cgImage else { return .failed("no picture") }
+            let b = m.box.map { CGRect(x: Double($0[0]) / 1000, y: Double($0[1]) / 1000, width: Double($0[2] - $0[0]) / 1000, height: Double($0[3] - $0[1]) / 1000) }, r = Contour.search(i, box: b)
+            if case .found(let f) = r { traced += 1; log.append("OUTLINE \(m.box ?? []) \(m.tint.map(\.rawValue) ?? "") \(m.note ?? "") → " + String(format: "%.0f %.0f %.0f %.0f, fits %.2f", f.box.minX * 1000, f.box.minY * 1000, f.box.maxX * 1000, f.box.maxY * 1000, f.fit)); return .done }
+            log.append("outline \(m.box ?? []) → not found"); return .failed(Contour.trouble(r, boxed: b != nil))
+        }
+    }
+    @Test func outlineOrSketch() async {
+        guard let dir = ProcessInfo.processInfo.environment["KINETIKA_TRIAL_PHOTOS"] else { return }
+        let asked: [(String, String, String)] = [("zebra", "trace the zebra", "traced"), ("three", "draw the outline of the parrot", "traced"), ("three", "zeichne die Umrisse der Gitarre in Rot nach und schreib dazu, was es ist", "traced"), ("zebra", "draw a rocket", "sketched"), ("three", "circle the new folder button", "circled")]
+        await withTaskGroup(of: String.self) { g in
+            for (f, q, want) in asked { g.addTask {
+                let desk = PhotoDesk(dir + "/" + f + ".jpg"), r = planner(), t = Date()
+                var e = Engine(screen: desk, decider: nil, planner: r, apps: ["Notes", "Safari"], browsers: [], now: { "2026-01-05 12:00" }, approve: { _ in true }, report: { _ in })
+                e.caution = .vital
+                let o = try? await e.run(q), n = ["traced": await desk.traced, "sketched": await desk.sketched, "circled": await desk.circled]
+                await r.claude?.shutdown(); await r.codex?.shutdown()
+                let ok = n[want, default: 0] == 1 && n.filter { $0.key != want }.values.allSatisfy { $0 == 0 }
+                return "TRIAL \(ok ? "OK  " : "MISS") “\(q)” \(String(format: "%.1f s", Date().timeIntervalSince(t)))\n   " + (await desk.log).joined(separator: "\n   ") + "\n   “\(o?.message ?? "error")”"
+            } }
+            for await x in g { print(x) }
+        }
     }
 
     @Test func boardOnPaper() async {

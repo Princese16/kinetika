@@ -1236,5 +1236,11 @@ Put everything back.
 = 已全部恢复。
 I could not put everything back. Press ⌘Z.
 = 没能全部恢复。请按 ⌘Z。
+Trace the outline
+= 描出轮廓
+Tracing
+= 正在描轮廓
+Traces the edge of a thing
+= 沿物体边缘描线
 """#
 }

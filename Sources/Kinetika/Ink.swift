@@ -62,6 +62,8 @@ enum Palette {
         // A new drawing replaces the earlier one: two on top of each other could not be read.
         if d.sketch != nil { coming = nil; items.filter { $0.drawing.sketch != nil }.forEach(drop); sheet.close() }
         if let s = d.sketch, d.rects.isEmpty { Task { await lay(s) }; return }
+        // The same thing is traced again (another colour, more exactly): the old line does not stay under the new one.
+        if d.shape == .outline, let r = d.rects.first { items.filter { $0.drawing.shape == .outline && $0.union.intersection(r).width * $0.union.intersection(r).height > 0.8 * max(r.width * r.height, $0.union.width * $0.union.height) }.forEach(drop) }
         let i = Item(d)
         items.append(i)
         if d.note != nil { Task { await write(i) } } else { paint(i, animated: true) }
@@ -292,6 +294,11 @@ enum Palette {
         case .underline: for (k, r) in rects.enumerated() { sweep(InkShape.underline(r, Hand(i.drawing.id, k)), r, color, 3) }
         case .highlight: for (k, r) in rects.enumerated() { sweep(InkShape.band(r, Hand(i.drawing.id, k)), r, color.withAlphaComponent(0.34), 0) }
         case .circle: put(InkShape.circle(u, hand), 4, 0.7)
+        case .outline:
+            for (k, e) in i.drawing.edge.enumerated() {
+                let r = rects[0], s = InkShape.contour(e.map { CGPoint(x: r.minX + $0.x * r.width, y: r.minY + $0.y * r.height) }, Hand(i.drawing.id, k))
+                put(s, 4, min(1.5, 0.35 + Double(s.line.count) / 520))
+            }
         case .check, .cross:
             let r = InkShape.tick(rects[rects.count - 1], in: i.drawing.window.isEmpty ? .zero : i.drawing.window.offsetBy(dx: -top.x, dy: -top.y))
             drawn = u.union(r)
@@ -380,6 +387,13 @@ enum InkShape {
             half.append(max(0.45, fat * (0.78 + 0.22 * sin(g + p1)) * (0.5 + 0.5 * ends) * (t > 0.82 ? ends : 1)))
         }
         return (line, half)
+    }
+
+    /// A closed line exactly along the edge: only the pressure changes a little, not the place. The end goes over the beginning.
+    static func contour(_ p: [CGPoint], _ hand: Hand) -> Stroke {
+        var h = hand
+        let on = even(p + p.prefix(3), step: 3), a = h.next(0...6.28), n = on.count
+        return (on, on.indices.map { k in 1.9 * (0.86 + 0.14 * sin(CGFloat(k) * 0.045 + a)) * (0.55 + 0.45 * min(1, CGFloat(min(k, n - 1 - k)) / 8)) })
     }
 
     /// Whether there is a gap between the text and the place that is worth joining.

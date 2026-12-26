@@ -265,6 +265,15 @@ public actor AXScreen: Screen {
         guard inFront(r) else {
             return .stale(L("Another app is in front now."))
         }
+        if case .mark(let m) = action, m.shape == .outline {
+            let (d, why) = await outline(m)
+            guard let d, let f = d.rects.first else { return .failed(why) }
+            let from = d.edge.first?.first.map { CGPoint(x: f.minX + $0.x * f.width, y: f.minY + $0.y * f.height) } ?? CGPoint(x: f.midX, y: f.minY)
+            await point(Cue(text: action.brief(on: state), at: from))
+            if Task.isCancelled { return .stale("Stopped.") }
+            await draw(d)
+            return .done
+        }
         if case .mark(let m) = action {
             guard let d = await locate(m), let f = d.rects.first else { return .failed("This text or element was not found on the visible screen, so nothing was drawn. It may be hidden behind another part of the window or further up or down: bring it into view with find and its exact words, then draw again. Give words as text or id; a place from the picture (at) is only for pictures and areas, not for words.") }
             // The pointer does not visit many drawings one by one: that would take too long.

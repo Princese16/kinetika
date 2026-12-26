@@ -1228,5 +1228,11 @@ Put everything back.
 = Minden újra olyan, mint előtte.
 I could not put everything back. Press ⌘Z.
 = Nem sikerült mindent visszaállítani. Nyomd meg: ⌘Z.
+Trace the outline
+= Körvonal megrajzolása
+Tracing
+= Körberajzolom
+Traces the edge of a thing
+= Körberajzolja egy tárgy szélét
 """#
 }

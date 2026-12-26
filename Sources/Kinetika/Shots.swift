@@ -366,6 +366,31 @@ import SwiftUI
         }
     }
 
+    /// Outlines on real photos. `outlines.txt`: "file|name|x0 y0 x1 y1" (thousandths), or without a place.
+    static func edges(_ dir: String) {
+        for row in ((try? String(contentsOfFile: dir + "/outlines.txt", encoding: .utf8)) ?? "").split(separator: "\n") {
+            let p = row.split(separator: "|", omittingEmptySubsequences: false).map(String.init), n = p.count > 2 ? p[2].split(separator: " ").compactMap { Double($0) } : []
+            guard let i = NSImage(contentsOfFile: p[0].hasPrefix("/") ? p[0] : dir + "/" + p[0])?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { print(p[0], "missing"); continue }
+            let k = 1000 / CGFloat(max(i.width, i.height)), size = CGSize(width: CGFloat(i.width) * k, height: CGFloat(i.height) * k), t = Date()
+            let got = Contour.search(i, box: n.count == 4 ? CGRect(x: n[0] / 1000, y: n[1] / 1000, width: (n[2] - n[0]) / 1000, height: (n[3] - n[1]) / 1000) : nil), took = Date().timeIntervalSince(t)
+            let host = InkCanvas(frame: CGRect(origin: .zero, size: size)), back = CALayer(), w = NSWindow(contentRect: NSRect(origin: CGPoint(x: -6000, y: -6000), size: size), styleMask: .borderless, backing: .buffered, defer: false)
+            host.wantsLayer = true; w.contentView = host; w.orderFrontRegardless()
+            back.frame = host.bounds; back.contents = i; host.layer?.addSublayer(back)
+            switch got {
+            case .found(let f):
+                print(p[1], String(format: "%.2f s, fits %.2f, %d lines, %d points", took, f.fit, f.lines.count, f.lines.map(\.count).reduce(0, +)))
+                let r = CGRect(x: f.box.minX * size.width, y: f.box.minY * size.height, width: f.box.width * size.width, height: f.box.height * size.height), ink = Ink()
+                ink.canvas = host
+                ink.add(.demo(edge: f.lines.map { $0.map { CGPoint(x: ($0.x - f.box.minX) / f.box.width, y: ($0.y - f.box.minY) / f.box.height) } }, r))
+                RunLoop.main.run(until: Date().addingTimeInterval(0.8)); snap(host, size, dir + "/" + p[1] + "-half.png")
+                RunLoop.main.run(until: Date().addingTimeInterval(1.6)); snap(host, size, dir + "/" + p[1] + ".png")
+            case .several(let n): print(p[1], String(format: "%.2f s", took), "several things:", n)
+            case .none: print(p[1], String(format: "%.2f s", took), "not found")
+            }
+            w.orderOut(nil)
+        }
+    }
+
     /// How the text is written: frames every 0.1 s.
     static func writing(_ dir: String) {
         let t = L("I don't remember passwords, cards or ID numbers.")

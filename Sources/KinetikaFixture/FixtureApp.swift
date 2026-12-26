@@ -15,6 +15,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
     private var mouse: MouseWindow?
     private var sheet: SheetWindow?
     private var board: BoardWindow?
+    private var photo: NSWindow?
     private var item: NSStatusItem?, itemFile = ""
     @objc private func chosen(_ m: NSMenuItem) { try? m.title.write(toFile: itemFile, atomically: true, encoding: .utf8) }
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -55,6 +56,15 @@ final class Delegate: NSObject, NSApplicationDelegate {
             let m = BoardWindow(out: CommandLine.arguments.count > i + 1 ? CommandLine.arguments[i + 1] : nil), others = NSApp.windows.filter { $0 !== m.window }
             board = m
             m.window.makeKeyAndOrderFront(nil)
+            others.forEach { $0.orderOut(nil) }
+        }
+        // A photo in a window: whether the edge of a real thing is traced exactly.
+        if let i = CommandLine.arguments.firstIndex(of: "--photo"), CommandLine.arguments.count > i + 1, let p = NSImage(contentsOfFile: CommandLine.arguments[i + 1]) {
+            NSApp.setActivationPolicy(.regular)
+            let others = NSApp.windows, v = NSImageView(frame: CGRect(x: 0, y: 0, width: 560, height: 560)), w = NSWindow(contentRect: v.frame, styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            v.image = p; v.imageScaling = .scaleProportionallyUpOrDown; p.size = v.frame.size
+            w.contentView = v; w.title = "Photo"; w.isReleasedWhenClosed = false; w.center(); w.makeKeyAndOrderFront(nil)
+            photo = w
             others.forEach { $0.orderOut(nil) }
         }
         if CommandLine.arguments.contains("--extra") { attach() }

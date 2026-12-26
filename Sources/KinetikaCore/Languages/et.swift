@@ -1228,5 +1228,11 @@ Put everything back.
 = Kõik on tagasi nagu enne.
 I could not put everything back. Press ⌘Z.
 = Ma ei saanud kõike taastada. Vajuta ⌘Z.
+Trace the outline
+= Joonista piirjoon
+Tracing
+= Joonistan piirjoont
+Traces the edge of a thing
+= Joonistab eseme serva järgi
 """#
 }

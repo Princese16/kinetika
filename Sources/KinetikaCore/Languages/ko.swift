@@ -1236,5 +1236,11 @@ Put everything back.
 = 모두 되돌렸어요.
 I could not put everything back. Press ⌘Z.
 = 모두 되돌리지는 못했어요. ⌘Z를 누르세요.
+Trace the outline
+= 윤곽선 그리기
+Tracing
+= 윤곽선을 그리는 중
+Traces the edge of a thing
+= 물체의 가장자리를 따라 그리기
 """#
 }

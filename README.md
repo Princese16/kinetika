@@ -96,7 +96,7 @@ Simple requests such as *"Open Safari"* are done without any AI model. That make
 
 - **Works in your apps.** Opens apps and websites, presses buttons, scrolls, searches, fills in fields and spreadsheets: *"Open Safari and find a train to Boston tomorrow morning"*.
 - **Writes and corrects.** *"Write to Alex that I'll be late"*, *"Fix the mistakes in this e-mail"*.
-- **Shows you things.** *"Underline the mistakes"*, *"Where do I turn this on?"*. It draws over the screen and does not change your files.
+- **Shows you things.** *"Underline the mistakes"*, *"Where do I turn this on?"*, *"Trace the car in my wallpaper"*. It draws over the screen and does not change your files. The edge of a traced thing is found on your Mac.
 - **Draws on a whiteboard.** With [Excalidraw](https://excalidraw.com) open: *"Draw how to bake bread in five steps"*, *"Make it bigger, I can't read the text"*, *"Tidy it up"*. It changes the board in place, and *"undo"* brings back the board as it was before your request.
 - **Does longer jobs** one step after another, and keeps notes on what it has found.
 - **Remembers and repeats.** Short facts you tell it, simple rules (*"when the download finishes, open it"*) and tasks it has already learned, which it repeats without asking an AI model.

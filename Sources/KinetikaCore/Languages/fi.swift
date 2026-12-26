@@ -1228,5 +1228,11 @@ Put everything back.
 = Kaikki on taas niin kuin ennen.
 I could not put everything back. Press ⌘Z.
 = En saanut kaikkea palautettua. Paina ⌘Z.
+Trace the outline
+= Piirrä ääriviiva
+Tracing
+= Piirrän ääriviivaa
+Traces the edge of a thing
+= Piirtää esineen reunaa pitkin
 """#
 }

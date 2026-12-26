@@ -1236,5 +1236,11 @@ Put everything back.
 = Her şey yeniden eskisi gibi.
 I could not put everything back. Press ⌘Z.
 = Her şeyi geri alamadım. ⌘Z tuşlarına bas.
+Trace the outline
+= Dış hattını çiz
+Tracing
+= Dış hattını çiziyorum
+Traces the edge of a thing
+= Bir nesnenin kenarını çizer
 """#
 }

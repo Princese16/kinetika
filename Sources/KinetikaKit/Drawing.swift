@@ -14,6 +14,8 @@ public struct Drawing: Identifiable, Sendable {
     public var note: String? = nil
     /// A sketch or a drawing. `rects` empty: it needs a separate card.
     public var sketch: Sketch? = nil
+    /// The edges of a thing, 0…1 in parts of the first rectangle: they move together with it.
+    public var edge: [[CGPoint]] = []
     /// The edges of the window next to which it is drawn.
     public var window: CGRect { anchor.frame }
 
@@ -37,6 +39,9 @@ public final class Anchor: @unchecked Sendable {
     /// The place was found in the picture but belongs to this element: the drawing moves together with it.
     let glue: (element: AXUIElement, frame: CGRect, clip: AXUIElement?)?
 
+    /// The wallpaper: it does not move or change, it can only be covered.
+    var desk = false
+
     init(pid: pid_t, window: AXUIElement, pieces: [Piece] = [], element: AXUIElement? = nil, fixed: [CGRect] = [], glue: AXUIElement? = nil) {
         self.pid = pid; self.window = window; self.pieces = pieces; self.element = element; self.fixed = fixed
         self.glue = glue.flatMap { g in AX.frame(g).map { (g, $0, Self.scroller(g)) } }
@@ -45,7 +50,7 @@ public final class Anchor: @unchecked Sendable {
     }
 
     /// The place is known only from the picture: after scrolling or changing the page the drawing is no longer right.
-    public var isLoose: Bool { pieces.isEmpty && element == nil && glue == nil }
+    public var isLoose: Bool { !desk && pieces.isEmpty && element == nil && glue == nil }
 
     /// Numbers in the window (unread letters) change by themselves, so they are not compared.
     static func name(_ w: AXUIElement) -> String { (AX.string(w, kAXTitleAttribute) ?? "").filter { !$0.isNumber && $0 != "(" && $0 != ")" } }
@@ -88,6 +93,7 @@ public final class Anchor: @unchecked Sendable {
         #if DEBUG
         if pid == getpid() { return .at(fixed) }
         #endif
+        if desk { return Front.desk(fixed.first ?? .zero) ? .at(fixed) : .hidden }
         guard let app = NSRunningApplication(processIdentifier: pid), !app.isTerminated, let f = AX.frame(window) else { return .gone }
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid, let w = AXScreen.window(pid), CFEqual(w, window), Self.name(window) == title else { return .hidden }
         if isLoose { return f == frame ? .at(fixed) : .gone }
@@ -228,7 +234,7 @@ extension AXScreen {
     }
 
     /// A small element that holds the place that was found: the drawing moves together with it.
-    private func owner(_ rects: [CGRect], _ r: Reading) -> AXUIElement? {
+    func owner(_ rects: [CGRect], _ r: Reading) -> AXUIElement? {
         guard let q = rects.first, let e = Self.element(at: CGPoint(x: q.midX, y: q.midY), r.pid), let f = AX.frame(e), f.height < r.window.height * 0.6,
               rects.allSatisfy({ f.insetBy(dx: -6, dy: -6).contains($0) }) else { return nil }
         return e
@@ -336,6 +342,7 @@ extension AX {
 extension Drawing {
     /// Only for checking the look: attached to nothing.
     public static func demo(_ s: Mark.Shape, _ r: CGRect, _ tint: Tint? = nil, _ note: String? = nil, sketch: Sketch? = nil) -> Drawing { Drawing(shape: s, rects: [r], anchor: Anchor(pid: getpid(), window: AXUIElementCreateApplication(getpid()), fixed: [r]), tint: tint, note: note, sketch: sketch) }
+    public static func demo(edge: [[CGPoint]], _ r: CGRect, _ tint: Tint? = nil, _ note: String? = nil) -> Drawing { var d = demo(.outline, r, tint, note); d.edge = edge; return d }
     public static func demo(paper s: Sketch) -> Drawing { .paper(s) }
 }
 #endif

@@ -1228,5 +1228,11 @@ Put everything back.
 = Sve je opet kao prije.
 I could not put everything back. Press ⌘Z.
 = Nisam uspjela vratiti sve. Pritisni ⌘Z.
+Trace the outline
+= Ocrtati obris
+Tracing
+= Ocrtavam
+Traces the edge of a thing
+= Ocrtava rub predmeta
 """#
 }

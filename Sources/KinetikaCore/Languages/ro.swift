@@ -1228,5 +1228,11 @@ Put everything back.
 = Totul e din nou ca înainte.
 I could not put everything back. Press ⌘Z.
 = Nu am reușit să pun totul la loc. Apasă ⌘Z.
+Trace the outline
+= Trasează conturul
+Tracing
+= Trasez conturul
+Traces the edge of a thing
+= Trasează marginea unui obiect
 """#
 }

@@ -1228,5 +1228,11 @@ Put everything back.
 = Всичко е отново както преди.
 I could not put everything back. Press ⌘Z.
 = Не успях да върна всичко. Натисни ⌘Z.
+Trace the outline
+= Очертаване на контура
+Tracing
+= Очертавам
+Traces the edge of a thing
+= Очертава ръба на предмет
 """#
 }

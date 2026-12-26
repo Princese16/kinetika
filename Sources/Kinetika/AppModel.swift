@@ -1658,6 +1658,8 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
             pointer.begin()
             checks = await SelfTest.run(app: url, catalog: catalog, point: { @MainActor c in await self.pointer.show(c) }, tip: { @MainActor in self.pointer.tip.map(Pointer.flip) })
             checks += await SelfTest.drawing(app: url, catalog: catalog, point: { @MainActor c in await self.pointer.show(c) }, draw: { @MainActor d in self.ink.add(d) }, wipe: { @MainActor in self.ink.clear() })
+            checks += await SelfTest.contour(app: url, catalog: catalog, point: { @MainActor c in await self.pointer.show(c) }, draw: { @MainActor d in self.ink.add(d) })
+            ink.clear()
             pointer.finish(ok: checks.allSatisfy(\.ok))
             if !micOn, !CommandLine.arguments.contains("--no-microphone") { checks.append(await SelfTest.microphone()) }
             checking = false

@@ -1228,5 +1228,11 @@ Put everything back.
 = Alt er sat tilbage.
 I could not put everything back. Press ⌘Z.
 = Jeg kunne ikke sætte alt tilbage. Tryk på ⌘Z.
+Trace the outline
+= Tegn omridset
+Tracing
+= Tegner omrids
+Traces the edge of a thing
+= Tegner langs kanten af en ting
 """#
 }

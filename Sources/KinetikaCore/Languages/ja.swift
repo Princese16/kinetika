@@ -1236,5 +1236,11 @@ Put everything back.
 = すべて元に戻しました。
 I could not put everything back. Press ⌘Z.
 = すべては元に戻せませんでした。⌘Zを押してください。
+Trace the outline
+= 輪郭をなぞる
+Tracing
+= 輪郭をなぞっています
+Traces the edge of a thing
+= 物の輪郭をなぞる
 """#
 }

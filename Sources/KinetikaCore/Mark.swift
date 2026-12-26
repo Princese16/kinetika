@@ -1,9 +1,9 @@
 import CoreGraphics
 import Foundation
 
-/// What is underlined, circled or pointed to with an arrow.
+/// What is underlined, circled or pointed to with an arrow. `outline`: a line exactly along the edge of a real thing.
 public struct Mark: Equatable, Sendable {
-    public enum Shape: String, Sendable, CaseIterable { case underline, circle, arrow, check, cross, highlight }
+    public enum Shape: String, Sendable, CaseIterable { case underline, circle, arrow, check, cross, highlight, outline }
     public var shape: Shape
     public var id: Int?
     /// The exact text as it is seen on the screen.

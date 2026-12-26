@@ -1228,5 +1228,11 @@ Put everything back.
 = Viss ir atkal kā iepriekš.
 I could not put everything back. Press ⌘Z.
 = Neizdevās visu atjaunot. Nospied ⌘Z.
+Trace the outline
+= Apvilkt kontūru
+Tracing
+= Apvelku kontūru
+Traces the edge of a thing
+= Apvelk priekšmeta malu
 """#
 }

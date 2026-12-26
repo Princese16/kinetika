@@ -1228,5 +1228,11 @@ Put everything back.
 = Όλα είναι πάλι όπως πριν.
 I could not put everything back. Press ⌘Z.
 = Δεν μπόρεσα να τα επαναφέρω όλα. Πάτα ⌘Z.
+Trace the outline
+= Σχεδίαση περιγράμματος
+Tracing
+= Σχεδιάζω το περίγραμμα
+Traces the edge of a thing
+= Ακολουθεί το περίγραμμα ενός αντικειμένου
 """#
 }
