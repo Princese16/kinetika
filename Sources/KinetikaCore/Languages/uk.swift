@@ -1234,5 +1234,29 @@ Tracing
 = Обводжу контур
 Traces the edge of a thing
 = Обводить край предмета
+Looking for the moment
+= Шукаю потрібне місце
+Checking the videos
+= Перевіряю відео
+Reading what is said
+= Читаю, що говорять
+Looking at the frames
+= Дивлюся кадри
+Going to {0}
+= Переходжу до {0}
+Checking video {0} of {1}
+= Перевіряю відео {0} з {1}
+Listening to the recording: {0}%
+= Слухаю запис: {0} %
+Opening the description
+= Відкриваю опис
+Opening the transcript
+= Відкриваю текст відео
+Skipping the ad
+= Пропускаю рекламу
+Waiting for the ad to end
+= Чекаю, доки закінчиться реклама
+Checking a video
+= Перевіряю відео
 """#
 }

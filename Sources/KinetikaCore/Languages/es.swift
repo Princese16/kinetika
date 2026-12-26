@@ -1234,5 +1234,29 @@ Tracing
 = Trazando
 Traces the edge of a thing
 = Traza el borde de un objeto
+Looking for the moment
+= Buscando el momento
+Checking the videos
+= Revisando los vídeos
+Reading what is said
+= Leyendo lo que se dice
+Looking at the frames
+= Mirando los fotogramas
+Going to {0}
+= Yendo a {0}
+Checking video {0} of {1}
+= Revisando el vídeo {0} de {1}
+Listening to the recording: {0}%
+= Escuchando la grabación: {0} %
+Opening the description
+= Abriendo la descripción
+Opening the transcript
+= Abriendo la transcripción
+Skipping the ad
+= Saltando el anuncio
+Waiting for the ad to end
+= Esperando a que acabe el anuncio
+Checking a video
+= Revisando un vídeo
 """#
 }

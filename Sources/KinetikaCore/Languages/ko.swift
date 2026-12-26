@@ -1242,5 +1242,29 @@ Tracing
 = 윤곽선을 그리는 중
 Traces the edge of a thing
 = 물체의 가장자리를 따라 그리기
+Looking for the moment
+= 그 장면을 찾는 중
+Checking the videos
+= 동영상 확인 중
+Reading what is said
+= 말한 내용을 읽는 중
+Looking at the frames
+= 화면을 살펴보는 중
+Going to {0}
+= {0}(으)로 이동 중
+Checking video {0} of {1}
+= 동영상 확인 중: {0}/{1}
+Listening to the recording: {0}%
+= 녹음을 듣는 중: {0}%
+Opening the description
+= 설명을 여는 중
+Opening the transcript
+= 스크립트를 여는 중
+Skipping the ad
+= 광고를 건너뛰는 중
+Waiting for the ad to end
+= 광고가 끝나기를 기다리는 중
+Checking a video
+= 동영상 확인 중
 """#
 }

@@ -96,18 +96,25 @@ extension AXScreen {
         return await direct()
     }
 
-    /// A new tab, the address bar, the address, Enter. false: it failed and nothing was opened.
-    private func typeAddress(_ url: URL, text: String, pid: pid_t, bundle: String) async -> Bool {
+    /// The address of the page in a window: from the page itself, or from the address bar if the browser does not show it yet.
+    static func address(of w: AXUIElement) -> String {
+        if let e = find(in: w, { AX.string($0, kAXRoleAttribute) == "AXWebArea" }), let u = AX.url(e), u.hasPrefix("http") { return u }
+        guard let v = find(in: w, isAddress).flatMap({ AX.string($0, kAXValueAttribute) }), v.contains("."), !v.contains(" ") else { return "" }
+        return v.hasPrefix("http") ? v : "https://" + v
+    }
+
+    /// The address bar, the address, Enter: in a new tab, or (`here`) in the same one. false: it failed and nothing was opened.
+    func typeAddress(_ url: URL, text: String, pid: pid_t, bundle: String, here: Bool = false) async -> Bool {
         var typed = url.absoluteString
         if typed.hasPrefix("https://") { typed.removeFirst(8) }
         if typed.hasSuffix("/") { typed.removeLast() }
-        guard typed.count <= 90 else { return false }
+        guard typed.count <= (here ? 300 : 90) else { return false }
         func front() -> Bool { !Task.isCancelled && NSWorkspace.shared.frontmostApplication?.processIdentifier == pid }
         func field() -> AXUIElement? { Self.window(pid).flatMap { Self.find(in: $0, Self.isAddress) } }
         func value() -> String? { field().map { AX.string($0, kAXValueAttribute) ?? "" } }
 
         guard let now = await wait(3, value) else { return false }
-        if !now.isEmpty {
+        if !now.isEmpty, !here {
             let before = Self.window(pid).map { Self.tabs(in: $0).count } ?? 0
             let k = KeyChord("cmd+t")!
             await beforeKeys()

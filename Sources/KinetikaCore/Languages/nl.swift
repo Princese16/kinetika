@@ -1234,5 +1234,29 @@ Tracing
 = Ik teken de omtrek
 Traces the edge of a thing
 = Tekent de rand van een voorwerp na
+Looking for the moment
+= Zoek het moment
+Checking the videos
+= Bekijk de video's
+Reading what is said
+= Lees wat er gezegd wordt
+Looking at the frames
+= Bekijk de beelden
+Going to {0}
+= Ga naar {0}
+Checking video {0} of {1}
+= Bekijk video {0} van {1}
+Listening to the recording: {0}%
+= Luister naar de opname: {0}%
+Opening the description
+= Open de beschrijving
+Opening the transcript
+= Open het transcript
+Skipping the ad
+= Sla de advertentie over
+Waiting for the ad to end
+= Wacht tot de advertentie voorbij is
+Checking a video
+= Bekijk een video
 """#
 }

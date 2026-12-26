@@ -1234,5 +1234,29 @@ Tracing
 = Ritar konturen
 Traces the edge of a thing
 = Ritar längs kanten på ett föremål
+Looking for the moment
+= Letar efter stället
+Checking the videos
+= Kollar videorna
+Reading what is said
+= Läser vad som sägs
+Looking at the frames
+= Tittar på bilderna
+Going to {0}
+= Går till {0}
+Checking video {0} of {1}
+= Kollar video {0} av {1}
+Listening to the recording: {0}%
+= Lyssnar på inspelningen: {0} %
+Opening the description
+= Öppnar beskrivningen
+Opening the transcript
+= Öppnar transkriptionen
+Skipping the ad
+= Hoppar över annonsen
+Waiting for the ad to end
+= Väntar tills annonsen är slut
+Checking a video
+= Kollar en video
 """#
 }

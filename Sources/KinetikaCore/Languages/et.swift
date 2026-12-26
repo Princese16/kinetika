@@ -1234,5 +1234,29 @@ Tracing
 = Joonistan piirjoont
 Traces the edge of a thing
 = Joonistab eseme serva järgi
+Looking for the moment
+= Otsin kohta
+Checking the videos
+= Kontrollin videoid
+Reading what is said
+= Loen, mida räägitakse
+Looking at the frames
+= Vaatan kaadreid
+Going to {0}
+= Liigun kohta {0}
+Checking video {0} of {1}
+= Kontrollin videot {0}/{1}
+Listening to the recording: {0}%
+= Kuulan salvestist: {0}%
+Opening the description
+= Avan kirjelduse
+Opening the transcript
+= Avan transkriptsiooni
+Skipping the ad
+= Jätan reklaami vahele
+Waiting for the ad to end
+= Ootan reklaami lõppu
+Checking a video
+= Kontrollin videot
 """#
 }

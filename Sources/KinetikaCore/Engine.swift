@@ -134,6 +134,8 @@ public struct Engine: Sendable {
     public var askUser: @Sendable (Question) async -> String? = { _ in nil }
     /// Starts a long job in the background. false: the background is not possible now.
     public var background: @Sendable (String) async -> Bool = { _ in false }
+    /// Finds a place in a video or a recording.
+    public var moments: @Sendable (MomentJob) async -> MomentResult = { _ in MomentResult(ok: false, "Videos cannot be searched here.") }
     /// A long job has begun (or was extended): the notes are kept even if it is interrupted.
     public var noted: @Sendable (Notes) async -> Void = { _ in }
     /// Notes collected earlier.
@@ -462,6 +464,16 @@ public struct Engine: Sendable {
         }
     }
 
+    private static func brief(_ j: MomentJob) -> String {
+        switch j {
+        case .find(let q, _, _): "find " + q
+        case .among(let q, _, let u): "among \(u.count) videos: " + q
+        case .part(let a, let b, _): "part \(Clock.text(a))-\(Clock.text(b))"
+        case .frames(let r, _): "frames " + r.map { "\(Clock.text($0.lowerBound))-\(Clock.text($0.upperBound))" }.joined(separator: ", ")
+        case .go(let t, _): "go " + Clock.text(t)
+        }
+    }
+
     static let halted = "The user paused you in the middle of this step, so it may be done, half done or not done at all. Look at the screen before going on."
 
     /// The name of a place in the picture was given by the model, so what is really written there is added to it.
@@ -591,7 +603,7 @@ public struct Engine: Sendable {
         var trail = Trail(), pushed = 0, written = false, unwritten = 0, typed = 0, refusals = 0, reviewed = false, desk: ScreenState?, tenacity = 0
         let hush = Background.wanted(request)
         /// Teaching step by step, pointing with the mouse, a picture from the camera.
-        var teach = false, pointed = Pointed(Pointing.wanted(request) ? await spots() : []), photo: Data?, photoLeft = 0, paid = await heldFor(), idle = 0
+        var teach = false, pointed = Pointed(Pointing.wanted(request) ? await spots() : []), photo: Data?, photoLeft = 0, photoCut = false, paper = "", paid = await heldFor(), idle = 0
         /// The app in which a long job takes place, and whether it could just have changed it itself.
         var home: (name: String, id: String)?, returned = 0
         /// The user is still speaking: hold the answer until everything is said.
@@ -748,8 +760,8 @@ public struct Engine: Sendable {
             await report(.thinking(until != nil ? (notes.count > 0 ? L("Working, found \(notes.count) so far") : L("Working")) : tier == .fast ? L("Thinking") : L("Thinking it through")))
             let (shown, real) = numbers.show(state)
             var brief = PlannerWire.brief(run: run, request: request, alternative: alternative, state: shown, drawn: Drawn.lines(await drawn(), on: shown),
-                                            long: until == nil ? (notes.isEmpty ? "" : "Kept from the earlier long job \(PlannerWire.quote(notes.about)):\n" + notes.shown(2_500))
-                                                : "THIS IS A LONG JOB: \(PlannerWire.quote(goal))\nMinutes left: \(max(1, Int(left() / 60)))\n" + agenda.shown + (notes.isEmpty ? "Your notes are empty.\n" : notes.shown()) + (trail.read.isEmpty ? "" : "Pages already read: " + trail.read.suffix(20).joined(separator: ", ") + "\n"),
+                                            long: (until == nil ? (notes.isEmpty ? "" : "Kept from the earlier long job \(PlannerWire.quote(notes.about)):\n" + notes.shown(2_500))
+                                                : "THIS IS A LONG JOB: \(PlannerWire.quote(goal))\nMinutes left: \(max(1, Int(left() / 60)))\n" + agenda.shown + (notes.isEmpty ? "Your notes are empty.\n" : notes.shown()) + (trail.read.isEmpty ? "" : "Pages already read: " + trail.read.suffix(20).joined(separator: ", ") + "\n")) + (paper.isEmpty ? "" : "\n" + paper + "\n"),
                                             history: history, earlier: earlier, facts: facts, apps: apps, now: now(), picture: picture != nil, windowOnly: windowOnly, beyond: beyond)
             // When something new is said, the old thinking is interrupted (up to three times, so that talk in the background does not disturb the work).
             if pointed.spots.isEmpty, !unattended, let m = await mouse() { brief.mouse = m.mouseLine(front: state.bundleID, windowOnly: windowOnly) }
@@ -757,7 +769,7 @@ public struct Engine: Sendable {
             brief.pointed = pointed.text(on: state, shown: shown, windowOnly: windowOnly)
             let hinted = !teach && Guide.wanted(request)
             if teach { brief.long = Guide.text + brief.long } else if hinted { brief.long = Guide.maybe + brief.long }
-            if picture == nil, let p = photo { picture = p; brief.picture = true; brief.camera = true; photoLeft -= 1; if photoLeft <= 0 { photo = nil } }
+            if picture == nil, let p = photo { picture = p; brief.picture = true; if photoCut { brief.frames = true } else { brief.camera = true }; photoLeft -= 1; if photoLeft <= 0 { photo = nil } }
             guard await allow() else { return Outcome(ok: false, message: L("Okay, no more tokens today. I'll still do simple commands.")) }
             try Task.checkCancellation()
             let raw: String, easy = lighter && tier == .fast && turn > 0 && trouble == 0 && picture == nil && !heardMore
@@ -939,6 +951,8 @@ public struct Engine: Sendable {
             if did.isEmpty { await screen.mark() }
             /// In this step something really worked, not just scrolling or waiting.
             var worked = false
+            /// Whether the user already has the place they asked for, so the model need not be asked again; and whether a search failed, so nothing goes on after it.
+            var placed: Double?, broke = false
             for p in reply.actions {
                 switch p.action {
                 case .ask(let q):
@@ -957,6 +971,19 @@ public struct Engine: Sendable {
                     await noted(notes)
                     checked = false
                 case .todo(let t): talked = true; agenda.plan(t)
+                case .moment(let j):
+                    talked = true
+                    guard !broke else { history.append("Not done, because an earlier action failed: " + j.name); break }
+                    await report(.step(j.name))
+                    let t0 = Date(), got = await moments(j)
+                    until? += Date().timeIntervalSince(t0)
+                    try Task.checkCancellation()
+                    if let t = got.framed { paper = t }
+                    history.append("moment: " + PlannerWire.quote(Text.clip(Self.brief(j), 300)) + (got.ok ? " → " : " → failed: ") + got.note)
+                    if let p = got.picture { photo = p; photoCut = true; photoLeft = 1 }
+                    if got.ok, case .go(let t, _) = j { placed = t } else { placed = nil }
+                    broke = !got.ok
+                    if got.ok { acted = true } else { trouble += 1 }
                 case .camera(let save):
                     talked = true
                     guard !unattended, Camera.isAsked(request) else { history.append("The camera was not turned on: the user did not ask for it."); break }
@@ -965,7 +992,7 @@ public struct Engine: Sendable {
                     until? += Date().timeIntervalSince(t)
                     try Task.checkCancellation()
                     switch got {
-                    case .taken(let d): photo = d; photoLeft = 4; history.append(Camera.note)
+                    case .taken(let d): photo = d; photoCut = false; photoLeft = 4; history.append(Camera.note)
                     case .none(let why): photo = nil; history.append("There is no photo: " + why)
                     }
                 case .long(let b, let hidden, let text):
@@ -986,8 +1013,14 @@ public struct Engine: Sendable {
             }
             // What comes next depends on the picture: the remaining actions are not done now.
             if reply.actions.contains(where: { if case .camera = $0.action { true } else { false } }) { continue }
-            if talked, !reply.actions.contains(where: { a in switch a.action { case .ask, .note, .todo, .long: false; default: true } }) {
-                if reply.done { history.append("Saved. Now finish the job.") }
+            if talked, !reply.actions.contains(where: { a in switch a.action { case .ask, .note, .todo, .long, .moment: false; default: true } }) {
+                // The recording stands at the right place: the model does not have to be asked once more.
+                if reply.done, let placed, await !more() {
+                    // If the model said nothing, the user is still told the time.
+                    let say = Self.withoutOffers(reply.say)
+                    return Outcome(ok: true, message: say.isEmpty ? Clock.text(placed) : say, keep: true)
+                }
+                if reply.done, !broke, !reply.actions.contains(where: { if case .moment = $0.action { true } else { false } }) { history.append("Saved. Now finish the job.") }
                 continue
             }
             // Marking and answering can be done in one go: no second call to the model is needed.
@@ -998,7 +1031,7 @@ public struct Engine: Sendable {
 
             var tried: Set<String> = []
             for p in Mark.joined(reply.actions, on: state) {
-                switch p.action { case .ask, .note, .todo, .long: continue; default: break }
+                switch p.action { case .ask, .note, .todo, .long, .moment: continue; default: break }
                 // The text being read is already in memory: the model gets it with the next call, and the screen is not touched.
                 if case .lines(let q) = p.action { history.append("What was written there (\(PlannerWire.quote(q))): " + readback(q)); clean = false; continue }
                 // What is missing is checked before writing and not after it: otherwise it would have to be rewritten.
@@ -1369,7 +1402,7 @@ public struct Engine: Sendable {
         case .mark: return L("Marked.")
         case .sketch, .addSketch, .board: return L("Drawn.")
         case .clearMarks: return L("Cleared.")
-        case .ask, .long, .note, .todo, .lines: return ""
+        case .ask, .long, .moment, .note, .todo, .lines: return ""
         case .follow: return L("Reading along.")
         case .unfollow: return L("No longer reading.")
         case .fill, .cells: return L("Typed.")

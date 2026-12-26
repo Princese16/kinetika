@@ -1234,5 +1234,29 @@ Tracing
 = Zeichne nach
 Traces the edge of a thing
 = Zeichnet den Rand eines Gegenstands nach
+Looking for the moment
+= Suche die Stelle
+Checking the videos
+= Prüfe die Videos
+Reading what is said
+= Lese, was gesagt wird
+Looking at the frames
+= Sehe mir die Bilder an
+Going to {0}
+= Gehe zu {0}
+Checking video {0} of {1}
+= Prüfe Video {0} von {1}
+Listening to the recording: {0}%
+= Höre die Aufnahme an: {0} %
+Opening the description
+= Öffne die Beschreibung
+Opening the transcript
+= Öffne das Transkript
+Skipping the ad
+= Überspringe die Werbung
+Waiting for the ad to end
+= Warte, bis die Werbung endet
+Checking a video
+= Prüfe ein Video
 """#
 }

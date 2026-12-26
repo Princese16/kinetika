@@ -1062,6 +1062,10 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         engine.noted = { @MainActor n in if self.runID == id { self.keep(n); self.longRun = true } }
         engine.askUser = { @MainActor q in self.runID == id ? await self.put(q) : nil }
         engine.background = { @MainActor job in self.runID == id && self.startHidden(job) }
+        engine.moments = { @MainActor [screen = engine.screen as? AXScreen] j in
+            guard self.runID == id, let screen else { return MomentResult(ok: false, "Not available in the background.") }
+            return await MomentDesk.shared.run(j, screen: screen, ears: { try await self.fileEars() }, progress: { @MainActor s in if self.runID == id { self.doing = s; self.pointer.say(s, .think) } })
+        }
         engine.clear = { @MainActor in
             guard self.runID == id else { return false }
             self.longRun = true
@@ -1094,6 +1098,9 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         }
         task = Task { [engine] in
             defer { Task { await engine.screen.rest() } }
+            var engine = engine
+            // What was just looked for in a video, so that "not this one, the other" is clear.
+            if rule == nil { let m = await MomentDesk.shared.note(); if !m.isEmpty { engine.facts += (engine.facts.isEmpty ? "" : "\n") + m } }
             let out: Outcome
             do { out = try await engine.run(text, alternative: alt) } catch is CancellationError { return } catch {
                 if Task.isCancelled { return }
@@ -1243,6 +1250,12 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
     }
 
     /// A short label next to the pointer: what it is doing now. Under the bubble: the title of the whole job or the same.
+    /// Hearing for recordings: the same as for the voice, so that a second model does not take up memory.
+    private func fileEars() async throws -> SpeechEngine {
+        guard SpeechEngine.hearsFiles else { throw MomentDesk.NoEars() }
+        try await speech.loadForFiles()
+        return speech
+    }
     private func point(_ c: Cue) async {
         ponder?.cancel()
         var c = c

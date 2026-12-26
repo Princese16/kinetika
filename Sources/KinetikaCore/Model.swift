@@ -212,6 +212,8 @@ public enum Action: Equatable, Sendable {
     case ask(String)
     /// Starts a long job: many steps until the set time ends. `background`: in the background, without taking the screen.
     case long(String, background: Bool, reads: Bool = true)
+    /// Finds a place in a video or a recording by its meaning, and turns it there.
+    case moment(MomentJob)
     /// Turns on the camera so that the user can show a sheet or an object. `save`: the picture stays on the desktop.
     case camera(save: Bool)
     /// What the user wants to do with the job itself: pause it, go back to a shelved one or drop it.
@@ -237,7 +239,7 @@ public enum Action: Equatable, Sendable {
 
     /// It is only drawn over the screen or a picture is saved: nothing changes in the app.
     public var isFind: Bool { if case .find = self { true } else { false } }
-    public var isOverlay: Bool { switch self { case .mark, .follow, .unfollow, .sketch, .addSketch, .clearMarks, .rule, .dropRule, .record, .stopRecord, .screenshot, .remember, .forget, .aside, .ask, .long, .camera, .job, .note, .todo: true; default: false } }
+    public var isOverlay: Bool { switch self { case .mark, .follow, .unfollow, .sketch, .addSketch, .clearMarks, .rule, .dropRule, .record, .stopRecord, .screenshot, .remember, .forget, .aside, .ask, .long, .moment, .camera, .job, .note, .todo: true; default: false } }
 
     public func describe(on state: ScreenState?) -> String {
         switch self {
@@ -288,6 +290,7 @@ public enum Action: Equatable, Sendable {
         case .bar(let n): return L("Press “\(n)” in the menu bar")
         case .aside: return L("Move Kinetika's pointer")
         case .ask: return L("Ask")
+        case .moment(let j): return j.name
         case .camera: return L("Look through the camera")
         case .long: return L("Start a long job")
         case .job(let j): return j == .pause ? L("Pause the job") : j == .drop ? L("Drop the job") : j == .teach(true) ? L("Show it step by step") : j == .teach(false) ? L("Do it myself") : L("Go on with the job set aside")
@@ -347,6 +350,7 @@ public enum Action: Equatable, Sendable {
         case .clearMarks: return L("Clearing")
         case .aside: return ""
         case .ask: return L("Asking")
+        case .moment(let j): return Text.clip(j.name, 32)
         case .camera: return L("Looking through the camera")
         case .long: return L("Starting")
         case .note, .todo: return L("Taking notes")

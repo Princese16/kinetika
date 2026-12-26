@@ -1234,5 +1234,29 @@ Tracing
 = Ocrtavam
 Traces the edge of a thing
 = Ocrtava rub predmeta
+Looking for the moment
+= Tražim trenutak
+Checking the videos
+= Provjeravam videozapise
+Reading what is said
+= Čitam što se govori
+Looking at the frames
+= Gledam kadrove
+Going to {0}
+= Idem na {0}
+Checking video {0} of {1}
+= Provjeravam videozapis {0} od {1}
+Listening to the recording: {0}%
+= Slušam snimku: {0} %
+Opening the description
+= Otvaram opis
+Opening the transcript
+= Otvaram prijepis
+Skipping the ad
+= Preskačem oglas
+Waiting for the ad to end
+= Čekam da oglas završi
+Checking a video
+= Provjeravam videozapis
 """#
 }

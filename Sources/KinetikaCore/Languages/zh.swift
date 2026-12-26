@@ -1242,5 +1242,29 @@ Tracing
 = 正在描轮廓
 Traces the edge of a thing
 = 沿物体边缘描线
+Looking for the moment
+= 正在寻找那个片段
+Checking the videos
+= 正在查看视频
+Reading what is said
+= 正在读取讲话内容
+Looking at the frames
+= 正在查看画面
+Going to {0}
+= 正在跳转到 {0}
+Checking video {0} of {1}
+= 正在查看第 {0} 个视频，共 {1} 个
+Listening to the recording: {0}%
+= 正在听录音：{0}%
+Opening the description
+= 正在打开简介
+Opening the transcript
+= 正在打开转写文稿
+Skipping the ad
+= 正在跳过广告
+Waiting for the ad to end
+= 正在等待广告结束
+Checking a video
+= 正在查看视频
 """#
 }

@@ -75,6 +75,12 @@ public actor AXScreen: Screen {
     var folder: URL?
     func save(to f: URL) { folder = f }
     let catalog: AppCatalog
+    /// The apps in which pages are read. A check gives only its own window here.
+    let browserIDs: Set<String>, testing: Bool
+    /// The pages and tabs that Kinetika itself opened for the present job.
+    var mine: Set<String> = [], mineTabs: [AXUIElement] = []
+    /// The rows of an open YouTube transcript: pressing one turns the video there. `loose`: their times are only about right.
+    var spots: (url: String, all: [(Double, AXUIElement)], close: AXUIElement?, loose: Bool)?
     let showing: Showing
     private var woken: Set<pid_t> = []
 
@@ -100,8 +106,8 @@ public actor AXScreen: Screen {
 
     public init(catalog: AppCatalog, showing: Showing = Showing(), beforeKeys: @escaping @Sendable () async -> Void = {}, point: @escaping @Sendable (Cue) async -> Void = { _ in },
                 draw: @escaping @Sendable (Drawing) async -> Void = { _ in }, wipe: @escaping @Sendable () async -> Void = {}, snap: @escaping @Sendable (Snap) async -> Void = { _ in },
-                stepAside: @escaping @Sendable (CGPoint) async -> Void = { _ in }, aside: @escaping @Sendable (Aside) async -> Void = { _ in }) {
-        self.aside = aside
+                stepAside: @escaping @Sendable (CGPoint) async -> Void = { _ in }, aside: @escaping @Sendable (Aside) async -> Void = { _ in }, browsers: Set<String>? = nil) {
+        self.aside = aside; browserIDs = browsers ?? catalog.browsers; testing = browsers != nil
         self.draw = draw; self.wipe = wipe; self.snap = snap; self.stepAside = stepAside
         self.catalog = catalog; self.showing = showing; self.beforeKeys = beforeKeys; self.point = point
     }
@@ -701,7 +707,7 @@ public actor AXScreen: Screen {
     public func settle(after action: Action) async {
         let least: Double, most: Double
         switch action {
-        case .type, .replace, .wait, .mark, .follow, .unfollow, .lines, .sketch, .addSketch, .clearMarks, .rule, .dropRule, .record, .stopRecord, .screenshot, .remember, .forget, .aside, .ask, .long, .camera, .job, .note, .todo: least = 0.08; most = 0.08
+        case .type, .replace, .wait, .mark, .follow, .unfollow, .lines, .sketch, .addSketch, .clearMarks, .rule, .dropRule, .record, .stopRecord, .screenshot, .remember, .forget, .aside, .ask, .long, .moment, .camera, .job, .note, .todo: least = 0.08; most = 0.08
         case .fill: least = 0.5; most = 2
         case .cells, .range, .board: least = 0.05; most = 0.05
         case .scroll, .find, .fit: least = 0.12; most = 0.12

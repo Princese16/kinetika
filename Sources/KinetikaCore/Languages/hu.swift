@@ -1234,5 +1234,29 @@ Tracing
 = Körberajzolom
 Traces the edge of a thing
 = Körberajzolja egy tárgy szélét
+Looking for the moment
+= Keresem a részt
+Checking the videos
+= Ellenőrzöm a videókat
+Reading what is said
+= Olvasom, mi hangzik el
+Looking at the frames
+= Nézem a képkockákat
+Going to {0}
+= Ugrás ide: {0}
+Checking video {0} of {1}
+= Videó ellenőrzése: {0}/{1}
+Listening to the recording: {0}%
+= Hallgatom a felvételt: {0}%
+Opening the description
+= Megnyitom a leírást
+Opening the transcript
+= Megnyitom az átiratot
+Skipping the ad
+= Kihagyom a hirdetést
+Waiting for the ad to end
+= Várok a hirdetés végére
+Checking a video
+= Ellenőrzök egy videót
 """#
 }

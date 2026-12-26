@@ -1242,5 +1242,29 @@ Tracing
 = Dış hattını çiziyorum
 Traces the edge of a thing
 = Bir nesnenin kenarını çizer
+Looking for the moment
+= O anı arıyorum
+Checking the videos
+= Videolara bakıyorum
+Reading what is said
+= Söylenenleri okuyorum
+Looking at the frames
+= Karelere bakıyorum
+Going to {0}
+= {0} konumuna gidiyorum
+Checking video {0} of {1}
+= Video {0}/{1} inceleniyor
+Listening to the recording: {0}%
+= Kaydı dinliyorum: %{0}
+Opening the description
+= Açıklamayı açıyorum
+Opening the transcript
+= Transkripti açıyorum
+Skipping the ad
+= Reklamı atlıyorum
+Waiting for the ad to end
+= Reklamın bitmesini bekliyorum
+Checking a video
+= Bir videoya bakıyorum
 """#
 }

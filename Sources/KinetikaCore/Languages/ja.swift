@@ -1242,5 +1242,29 @@ Tracing
 = 輪郭をなぞっています
 Traces the edge of a thing
 = 物の輪郭をなぞる
+Looking for the moment
+= その場面を探しています
+Checking the videos
+= 動画を確認しています
+Reading what is said
+= 話の内容を読んでいます
+Looking at the frames
+= コマを見ています
+Going to {0}
+= {0} へ移動しています
+Checking video {0} of {1}
+= 動画を確認中：{0}/{1}
+Listening to the recording: {0}%
+= 録音を聞いています：{0}%
+Opening the description
+= 説明を開いています
+Opening the transcript
+= 文字起こしを開いています
+Skipping the ad
+= 広告をスキップしています
+Waiting for the ad to end
+= 広告が終わるのを待っています
+Checking a video
+= 動画を確認しています
 """#
 }

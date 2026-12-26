@@ -60,6 +60,32 @@ public actor SpeechEngine {
         return try await asr.transcribe(s, decoderState: &state, language: Language(rawValue: Lang.now.rawValue)).text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Whether recordings can be turned into text on this Mac.
+    public static var hearsFiles: Bool { AsrModels.modelsExist(at: AsrModels.defaultCacheDirectory(for: .ultra), version: .ultra) }
+    /// Recordings may be in another language than the user speaks, so their model does not depend on the chosen language.
+    public func loadForFiles() async throws {
+        guard asr == nil, Self.hearsFiles else { return }
+        let m = try await AsrModels.downloadAndLoad(version: .ultra), a = AsrManager(config: .default)
+        try await a.loadModels(m)
+        guard asr == nil else { return }
+        asr = a; layers = await a.decoderLayerCount
+    }
+    /// A piece of a recording: its words with their times from its beginning.
+    public func timed(_ samples: [Float]) async throws -> [(Double, String)] {
+        guard let asr else { return [] }
+        var s = samples
+        if s.count < 24_000 { s += [Float](repeating: 0, count: 24_000 - s.count) }
+        var state = TdtDecoderState.make(decoderLayers: layers)
+        let r = try await asr.transcribe(s, decoderState: &state, language: nil)
+        var out: [(Double, String)] = []
+        for t in r.tokenTimings ?? [] {
+            // A new word begins with a space.
+            let w = t.token.replacingOccurrences(of: "▁", with: " ")
+            if out.isEmpty || w.hasPrefix(" ") { out.append((t.startTime, w.trimmingCharacters(in: .whitespaces))) } else { out[out.count - 1].1 += w }
+        }
+        return out.filter { !$0.1.isEmpty }
+    }
+
     /// Sentences are numbered so that the text heard live is not mixed up with the earlier one.
     private var turn = 0
 

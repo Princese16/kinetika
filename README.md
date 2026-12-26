@@ -98,6 +98,7 @@ Simple requests such as *"Open Safari"* are done without any AI model. That make
 - **Writes and corrects.** *"Write to Alex that I'll be late"*, *"Fix the mistakes in this e-mail"*.
 - **Shows you things.** *"Underline the mistakes"*, *"Where do I turn this on?"*, *"Trace the car in my wallpaper"*. It draws over the screen and does not change your files. The edge of a traced thing is found on your Mac.
 - **Draws on a whiteboard.** With [Excalidraw](https://excalidraw.com) open: *"Draw how to bake bread in five steps"*, *"Make it bigger, I can't read the text"*, *"Tidy it up"*. It changes the board in place, and *"undo"* brings back the board as it was before your request.
+- **Finds the moment in a video.** *"Find where she says how much it costs"* on YouTube, or in your own recording. It reads the transcript on the page, or listens to your file on your Mac, goes to the right place and leaves the video paused there. If nothing is said, it looks at the small preview frames. It never downloads videos from YouTube.
 - **Does longer jobs** one step after another, and keeps notes on what it has found.
 - **Remembers and repeats.** Short facts you tell it, simple rules (*"when the download finishes, open it"*) and tasks it has already learned, which it repeats without asking an AI model.
 - **Speaks your language.** Listens and answers in 29 [languages](#languages).
@@ -246,6 +247,7 @@ Kinetika has no server of its own, and nothing is sent to its makers. This is wh
 - **Faster button finding (Decision 2)** is off by default. When on, your request and the text of the front window also go to Google.
 - **Background search** is done by Claude, and only if Claude is in use or may take over. It searches the web and reads pages. E-mail addresses are removed from the request first, and the model is told not to search for personal details.
 - **Kept on this Mac**, unencrypted, in `~/Library/Preferences/io.github.kinetika-mac.app.plist`: settings, remembered facts, rules, learned tasks (with the words you asked in), notes from the last search, token counts and a short technical list of recent errors. An error entry can contain a piece of a model's reply.
+- **Videos and recordings.** When you ask for a place in one, the chosen AI gets the text that may fit (or a sheet of small frames), not the sound or the video. The text of your own recordings is made on this Mac and kept, unencrypted, for 30 days in `~/Library/Application Support/Kinetika/recordings`.
 - **Kept only in memory:** today's requests.
 - **Pictures** are not kept. Codex receives a picture through a temporary file that is deleted right after the answer. Screenshots and recordings you ask for are saved to your Desktop.
 - **Keys** are kept only in the macOS keychain, never in files, logs or command arguments.

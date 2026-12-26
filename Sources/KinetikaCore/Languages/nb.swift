@@ -1242,5 +1242,29 @@ Tracing
 = Tegner omriss
 Traces the edge of a thing
 = Tegner langs kanten av en ting
+Looking for the moment
+= Leter etter stedet
+Checking the videos
+= Sjekker videoene
+Reading what is said
+= Leser det som blir sagt
+Looking at the frames
+= Ser på bildene
+Going to {0}
+= Går til {0}
+Checking video {0} of {1}
+= Sjekker video {0} av {1}
+Listening to the recording: {0}%
+= Lytter til opptaket: {0} %
+Opening the description
+= Åpner beskrivelsen
+Opening the transcript
+= Åpner transkripsjonen
+Skipping the ad
+= Hopper over annonsen
+Waiting for the ad to end
+= Venter til annonsen er ferdig
+Checking a video
+= Sjekker en video
 """#
 }

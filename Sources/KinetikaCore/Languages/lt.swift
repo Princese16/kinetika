@@ -1234,5 +1234,29 @@ Tracing
 = Apvedu
 Traces the edge of a thing
 = Apveda daikto kraštą
+Looking for the moment
+= Ieškau vietos
+Checking the videos
+= Tikrinu vaizdo įrašus
+Reading what is said
+= Skaitau, kas sakoma
+Looking at the frames
+= Žiūriu kadrus
+Going to {0}
+= Einu į {0}
+Checking video {0} of {1}
+= Tikrinu vaizdo įrašą {0} iš {1}
+Listening to the recording: {0}%
+= Klausausi įrašo: {0} %
+Opening the description
+= Atidarau aprašymą
+Opening the transcript
+= Atidarau transkripciją
+Skipping the ad
+= Praleidžiu reklamą
+Waiting for the ad to end
+= Laukiu, kol baigsis reklama
+Checking a video
+= Tikrinu vaizdo įrašą
 """#
 }

@@ -1234,5 +1234,29 @@ Tracing
 = Σχεδιάζω το περίγραμμα
 Traces the edge of a thing
 = Ακολουθεί το περίγραμμα ενός αντικειμένου
+Looking for the moment
+= Ψάχνω το σημείο
+Checking the videos
+= Ελέγχω τα βίντεο
+Reading what is said
+= Διαβάζω τι λέγεται
+Looking at the frames
+= Κοιτάζω τα καρέ
+Going to {0}
+= Πηγαίνω στο {0}
+Checking video {0} of {1}
+= Ελέγχω το βίντεο {0} από {1}
+Listening to the recording: {0}%
+= Ακούω την ηχογράφηση: {0}%
+Opening the description
+= Ανοίγω την περιγραφή
+Opening the transcript
+= Ανοίγω τη μεταγραφή
+Skipping the ad
+= Παραλείπω τη διαφήμιση
+Waiting for the ad to end
+= Περιμένω να τελειώσει η διαφήμιση
+Checking a video
+= Ελέγχω ένα βίντεο
 """#
 }

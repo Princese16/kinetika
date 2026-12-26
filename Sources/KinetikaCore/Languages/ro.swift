@@ -1234,5 +1234,29 @@ Tracing
 = Trasez conturul
 Traces the edge of a thing
 = Trasează marginea unui obiect
+Looking for the moment
+= Caut momentul
+Checking the videos
+= Verific videoclipurile
+Reading what is said
+= Citesc ce se spune
+Looking at the frames
+= Mă uit la cadre
+Going to {0}
+= Merg la {0}
+Checking video {0} of {1}
+= Verific videoclipul {0} din {1}
+Listening to the recording: {0}%
+= Ascult înregistrarea: {0}%
+Opening the description
+= Deschid descrierea
+Opening the transcript
+= Deschid transcrierea
+Skipping the ad
+= Sar peste reclamă
+Waiting for the ad to end
+= Aștept să se termine reclama
+Checking a video
+= Verific un videoclip
 """#
 }

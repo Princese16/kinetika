@@ -107,6 +107,33 @@ public enum SelfTest {
 
     public static let photoPath = "/Library/User Pictures/Animals/Zebra.heic"
     /// A photo in the test window: the animal in it is traced, and not the whole window. `out`: where to put a picture with the drawing.
+    /// The real YouTube page in its own test window: reads what is said, turns the video, sees the small frames.
+    /// `early`: only the frames, at once while the page is still loading: that is when an ad starts most often.
+    public static func video(app url: URL, catalog: AppCatalog, early: Bool = false, point: @escaping @Sendable (Cue) async -> Void = { _ in }) async -> (checks: [CheckResult], times: String) {
+        var out: [CheckResult] = []
+        func add(_ n: String, _ ok: Bool, _ d: String = "") { out.append(CheckResult(name: n, ok: ok, detail: ok ? "" : d)) }
+        let c = NSWorkspace.OpenConfiguration()
+        c.activates = true; c.createsNewApplicationInstance = true; c.arguments = ["--video", "https://www.youtube.com/watch?v=aircAruvnKk"]
+        if let l = ProcessInfo.processInfo.environment["KINETIKA_PAGE_LANGUAGE"] { c.environment = ["KINETIKA_PAGE_LANGUAGE": l] }
+        guard let v = try? await NSWorkspace.shared.openApplication(at: url, configuration: c) else { add(L("Test window"), false, "Could not open it."); return (out, "") }
+        defer { v.terminate() }
+        let tube = AXScreen(catalog: catalog, point: point, browsers: [Self.bundleID])
+        for _ in 0..<40 { if NSWorkspace.shared.frontmostApplication?.processIdentifier == v.processIdentifier { break }; try? await Task.sleep(for: .milliseconds(100)) }
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == v.processIdentifier else { add(L("Test window"), false, "It did not come to the front."); return (out, "") }
+        if early {
+            let t = Date(), f = await tube.strip([300...360])
+            add(L("Sees the small frames of a video"), f.frames.count >= 20, "\(f.frames.count) \(f.why)")
+            return (out, String(format: "at once %.1f s", Date().timeIntervalSince(t)))
+        }
+        let t0 = Date(), (w, why) = await tube.watch(), t1 = Date()
+        add(L("Reads what is said in a video"), (w?.transcript.lines.count ?? 0) > 50, why)
+        let went = w == nil ? why : await tube.turn(to: 670, page: nil), t2 = Date(), stands = await tube.position() ?? 0
+        add(L("Turns the video to a moment"), went == nil && abs(stands - 670) < 45, (went ?? "") + " " + Clock.text(stands))
+        let f = await tube.strip([300...360]), ok = f.frames.count >= 20 && AXScreen.differ(f.frames[0].1, f.frames[f.frames.count - 1].1) > 1
+        add(L("Sees the small frames of a video"), ok, "\(f.frames.count) \(f.why)")
+        return (out, String(format: "text %.1f s (%d lines, last %@), turned %.1f s to %@, 24 frames %.1f s", t1.timeIntervalSince(t0), w?.transcript.lines.count ?? 0, Clock.text(w?.transcript.lines.last?.at ?? 0), t2.timeIntervalSince(t1), Clock.text(stands), Date().timeIntervalSince(t2)))
+    }
+
     public static func contour(app url: URL, catalog: AppCatalog, photo: String = Self.photoPath, point: @escaping @Sendable (Cue) async -> Void = { _ in }, draw: @escaping @Sendable (Drawing) async -> Void, out dir: String? = nil) async -> [CheckResult] {
         guard AXScreen.canSee, FileManager.default.fileExists(atPath: photo) else { return [] }
         let name = L("Traces the edge of a thing"), c = NSWorkspace.OpenConfiguration()

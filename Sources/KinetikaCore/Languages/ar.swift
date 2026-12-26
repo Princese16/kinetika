@@ -1242,5 +1242,29 @@ Tracing
 = أرسم المحيط
 Traces the edge of a thing
 = يرسم على حافة الشيء
+Looking for the moment
+= أبحث عن اللحظة
+Checking the videos
+= أتحقق من مقاطع الفيديو
+Reading what is said
+= أقرأ ما يُقال
+Looking at the frames
+= أنظر إلى اللقطات
+Going to {0}
+= أنتقل إلى {0}
+Checking video {0} of {1}
+= أتحقق من الفيديو {0} من {1}
+Listening to the recording: {0}%
+= أستمع إلى التسجيل: {0}%
+Opening the description
+= أفتح الوصف
+Opening the transcript
+= أفتح النص
+Skipping the ad
+= أتخطى الإعلان
+Waiting for the ad to end
+= أنتظر انتهاء الإعلان
+Checking a video
+= أتحقق من فيديو
 """#
 }

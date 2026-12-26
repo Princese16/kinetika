@@ -1234,5 +1234,29 @@ Tracing
 = Piirrän ääriviivaa
 Traces the edge of a thing
 = Piirtää esineen reunaa pitkin
+Looking for the moment
+= Etsin kohtaa
+Checking the videos
+= Tarkistan videoita
+Reading what is said
+= Luen, mitä sanotaan
+Looking at the frames
+= Katson kuvia
+Going to {0}
+= Siirryn kohtaan {0}
+Checking video {0} of {1}
+= Tarkistan videota {0}/{1}
+Listening to the recording: {0}%
+= Kuuntelen tallennetta: {0} %
+Opening the description
+= Avaan kuvauksen
+Opening the transcript
+= Avaan litteroinnin
+Skipping the ad
+= Ohitan mainoksen
+Waiting for the ad to end
+= Odotan mainoksen loppumista
+Checking a video
+= Tarkistan videota
 """#
 }

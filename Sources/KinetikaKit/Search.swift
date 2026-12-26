@@ -182,7 +182,7 @@ extension AXScreen {
     }
 
     /// Presses a button. The heading of a section that unfolds has no press command, so click on it.
-    private func press(opening e: AXUIElement, pid: pid_t) async -> Bool {
+    func press(opening e: AXUIElement, pid: pid_t) async -> Bool {
         if AX.actions(e).contains(kAXPressAction) { return [.success, .cannotComplete].contains(AXUIElementPerformAction(e, kAXPressAction as CFString)) }
         guard let f = AX.frame(e), f.width > 1 else { return false }
         return await mouse(CGPoint(x: f.minX + min(f.width / 2, 40), y: f.midY), pid: pid) == .done

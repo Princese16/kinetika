@@ -1234,5 +1234,29 @@ Tracing
 = Obkresľujem
 Traces the edge of a thing
 = Obkreslí okraj veci
+Looking for the moment
+= Hľadám miesto
+Checking the videos
+= Kontrolujem videá
+Reading what is said
+= Čítam, čo sa hovorí
+Looking at the frames
+= Pozerám si zábery
+Going to {0}
+= Idem na {0}
+Checking video {0} of {1}
+= Kontrolujem video {0} z {1}
+Listening to the recording: {0}%
+= Počúvam nahrávku: {0} %
+Opening the description
+= Otváram popis
+Opening the transcript
+= Otváram prepis
+Skipping the ad
+= Preskakujem reklamu
+Waiting for the ad to end
+= Čakám na koniec reklamy
+Checking a video
+= Kontrolujem video
 """#
 }

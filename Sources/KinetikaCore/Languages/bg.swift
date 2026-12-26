@@ -1234,5 +1234,29 @@ Tracing
 = Очертавам
 Traces the edge of a thing
 = Очертава ръба на предмет
+Looking for the moment
+= Търся мястото
+Checking the videos
+= Проверявам видеоклиповете
+Reading what is said
+= Чета какво се казва
+Looking at the frames
+= Гледам кадрите
+Going to {0}
+= Отивам на {0}
+Checking video {0} of {1}
+= Проверявам видеоклип {0} от {1}
+Listening to the recording: {0}%
+= Слушам записа: {0}%
+Opening the description
+= Отварям описанието
+Opening the transcript
+= Отварям преписа
+Skipping the ad
+= Пропускам рекламата
+Waiting for the ad to end
+= Чакам рекламата да свърши
+Checking a video
+= Проверявам видеоклип
 """#
 }

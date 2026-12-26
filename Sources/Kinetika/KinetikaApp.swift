@@ -11,6 +11,14 @@ import SwiftUI
         if let i = CommandLine.arguments.firstIndex(of: "--pictures") { if CommandLine.arguments.contains("--outlines") { Shots.edges(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--page") { PageShots.run(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--language") { Shots.language(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--chat") { Shots.chat(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--glow") { Shots.glow(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--modes") { Shots.modes(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--rules") { Shots.duty(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--drawings") { Shots.art(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--writing") { Shots.writing(CommandLine.arguments[i + 1]) } else if CommandLine.arguments.contains("--marks") { Shots.marks(CommandLine.arguments[i + 1]) } else { Shots.quiet(CommandLine.arguments[i + 1]) }; return }
         if let i = CommandLine.arguments.firstIndex(of: "--shots") { Shots.run(CommandLine.arguments[i + 1]); return }
         #endif
+        // `--check-video FOLDER [--early]`: only the video check on the real page, in its own test window, without keys, settings or a model.
+        // `--check-recording FOLDER FILE "what to look for" "words, words" [--show]`: the same for the user's own file, without any window; `--show` also opens it for two seconds at the first line with one of the words.
+        if let i = CommandLine.arguments.firstIndex(where: { ["--check-video", "--check-recording"].contains($0) }), CommandLine.arguments.count > i + 1, let u = Bundle.main.url(forResource: "TestWindow", withExtension: "app") {
+            let a = Array(CommandLine.arguments[i...])
+            app.setActivationPolicy(.accessory)
+            Task { if a[0] == "--check-video" { await VideoCheck.run(u, a[1], early: a.contains("--early")) } else if a.count > 4 { await VideoCheck.recording(a[1], a[2], a[3], a[4], show: a.contains("--show")) }; exit(0) }
+            app.run(); return
+        }
         // `--check-contour FOLDER [PHOTO]`: only the contour check, without keys, settings or a model.
         if let i = CommandLine.arguments.firstIndex(of: "--check-contour"), CommandLine.arguments.count > i + 1, let u = Bundle.main.url(forResource: "TestWindow", withExtension: "app") {
             let o = CommandLine.arguments[i + 1], p = CommandLine.arguments.count > i + 2 ? CommandLine.arguments[i + 2] : SelfTest.photoPath
@@ -28,6 +36,40 @@ import SwiftUI
         app.delegate = delegate
         app.setActivationPolicy(.accessory)
         withExtendedLifetime(delegate) { app.run() }
+    }
+}
+
+enum VideoCheck {
+    static func run(_ u: URL, _ o: String, early: Bool) async {
+        final class Log: @unchecked Sendable { var all: [String] = []; let lock = NSLock(); func add(_ s: String) { lock.withLock { all.append(s) } } }
+        let log = Log()
+        try? FileManager.default.createDirectory(atPath: o, withIntermediateDirectories: true)
+        AXScreen.trace = { log.add($0) }
+        AXScreen.raw = { t, i in try? NSBitmapImageRep(cgImage: i).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: o + String(format: "/%07.1f.png", t))) }
+        let r = await SelfTest.video(app: u, catalog: AppCatalog(), early: early)
+        try? (["screen \(AXScreen.canSee)"] + log.all + r.checks.map { "\($0.ok ? "OK" : "ERROR") \($0.name) \($0.detail)" } + [r.times, "done"]).joined(separator: "\n").write(toFile: o + "/report.txt", atomically: true, encoding: .utf8)
+    }
+    static func recording(_ o: String, _ file: String, _ what: String, _ words: String, show: Bool) async {
+        try? FileManager.default.createDirectory(atPath: o, withIntermediateDirectories: true)
+        var out: [String] = []
+        let ears = SpeechEngine(), desk = MomentDesk(folder: URL(fileURLWithPath: o + "/texts")), u = URL(fileURLWithPath: file)
+        for k in 1...2 {
+            let t0 = Date()
+            do {
+                let t = try await desk.hear(u, { guard SpeechEngine.hearsFiles else { throw MomentDesk.NoEars() }; try await ears.loadForFiles(); return ears }, { _ in })
+                out.append(String(format: "%d: %d lines, %@ long, %.1f s", k, t.lines.count, Clock.text(t.length), Date().timeIntervalSince(t0)))
+                if k == 2 { let r = MomentDesk.answer(t, what, words.split(separator: ",").map(String.init), 9_000, "in=x"); out += [r.note, r.text ?? ""]
+                    if show, let l = t.lines.first(where: { l in words.split(separator: ",").contains { Text.fold(l.text).contains(Text.fold(String($0))) } }) {
+                        let ok = await MomentPlayer.show(u, l.at); try? await Task.sleep(for: .seconds(2))
+                        let s = await MomentPlayer.stands
+                        out.append("\(ok && s?.still == true && s?.visible == true && abs((s?.at ?? -9) - l.at) < 0.1 ? "OK" : "ERROR") window at \(Clock.text(s?.at ?? 0)), asked for \(Clock.text(l.at))")
+                    } }
+            } catch { out.append("ERROR \((error as? LocalizedError)?.errorDescription ?? "\(error)")") }
+        }
+        let t1 = Date(), s = await MomentDesk.sheet(u, [])
+        out.append(String(format: "frames %@ %@ %.1f s", "\(s.ok)", s.note, Date().timeIntervalSince(t1)))
+        try? s.picture?.write(to: URL(fileURLWithPath: o + "/frames.jpg"))
+        try? (out + ["done"]).joined(separator: "\n").write(toFile: o + "/report.txt", atomically: true, encoding: .utf8)
     }
 }
 

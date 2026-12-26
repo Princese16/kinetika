@@ -1234,5 +1234,29 @@ Tracing
 = Apvelku kontūru
 Traces the edge of a thing
 = Apvelk priekšmeta malu
+Looking for the moment
+= Meklēju vietu
+Checking the videos
+= Pārbaudu video
+Reading what is said
+= Lasu, kas tiek teikts
+Looking at the frames
+= Skatos kadrus
+Going to {0}
+= Eju uz {0}
+Checking video {0} of {1}
+= Pārbaudu video {0} no {1}
+Listening to the recording: {0}%
+= Klausos ierakstu: {0}%
+Opening the description
+= Atveru aprakstu
+Opening the transcript
+= Atveru transkripciju
+Skipping the ad
+= Izlaižu reklāmu
+Waiting for the ad to end
+= Gaidu reklāmas beigas
+Checking a video
+= Pārbaudu video
 """#
 }

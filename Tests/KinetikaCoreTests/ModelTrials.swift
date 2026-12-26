@@ -101,6 +101,60 @@ private let trial = ProcessInfo.processInfo.environment["KINETIKA_TRIAL"].flatMa
         }
     }
 
+    /// An invented talk of about twenty minutes: the words that are asked for are mostly not the ones that are said.
+    static let talk: Transcript = {
+        let filler = ["and we spent a long time in the workshop that spring", "you can see the drawings on the wall behind me", "my sister made most of these photos", "so we wrote everything down in one notebook", "the weather was not really on our side", "people kept asking us what we were building", "we tried three kinds of wood before that"]
+        var l = (0..<150).map { Transcript.Line(Double($0) * 8, filler[$0 * 5 % 7]) }
+        for (i, t) in [(20, "the first boat sank after four minutes, right in the harbour"), (21, "everybody on the pier was laughing, and so were we"), (55, "each one takes us about six weeks and you pay nine hundred for it"), (56, "that is with the oars, the sail is another two hundred"), (90, "the second one went under too, but only because of a cork we forgot"), (120, "if you want to build one yourself, start with the free plans on our page"), (140, "next summer we want to row to the island and back")] { l[i].text = t }
+        return Transcript(title: "We build small boats", lines: l, length: 1200)
+    }()
+    @Test func placeInAVideo() async {
+        let tube = ScreenState(appName: "Safari", bundleID: "com.apple.Safari", windowTitle: "We build small boats - YouTube", url: "https://www.youtube.com/watch?v=aaaaaaaaaaa", elements: [.init(id: 1, kind: .field, label: "Search"), .init(id: 2, kind: .button, label: "Play (k)"), .init(id: 3, kind: .slider, label: "Seek slider"), .init(id: 4, kind: .button, label: "Subscribe")])
+        let finder = ScreenState(appName: "Finder", bundleID: "com.apple.finder", windowTitle: "Movies", elements: [.init(id: 1, kind: .row, label: "boats.mp4")])
+        // What is on the screen, the request, what was found just before, and the lines that are right (nil: it is not said there).
+        let asked: [(ScreenState, String, String, [Int]?)] = [
+            (tube, "find where they say how much it costs", "", [55, 56]),
+            (tube, "geh zu der Stelle, wo ihr Boot untergeht", "", [20, 21, 90]),
+            (tube, "no, the other time it happened", "Last looked for in a video: \"where their boat goes down\", in=https://www.youtube.com/watch?v=aaaaaaaaaaa. The video now stands at 2:40.", [90]),
+            (finder, "in boats.mp4 find where he talks about plans for next year", "", [140]),
+            (tube, "where does she talk about her dog?", "", nil),
+        ]
+        await withTaskGroup(of: String.self) { g in
+            for (s, q, facts, want) in asked { g.addTask {
+                final class Seen: @unchecked Sendable { let lock = NSLock(); var steps: [String] = [], at: Double?, other = 0 }
+                actor Still: Screen {
+                    let state: ScreenState, seen: Seen
+                    init(_ s: ScreenState, _ x: Seen) { state = s; seen = x }
+                    func snapshot() async throws -> ScreenState { state }
+                    func settle(after: KinetikaCore.Action) async {}
+                    func perform(_ a: KinetikaCore.Action, on s: ScreenState) async -> ActionResult { seen.lock.withLock { seen.steps.append("OTHER " + a.brief(on: s)); seen.other += 1 }; return .done }
+                }
+                let seen = Seen(), r = planner(), t = Date()
+                var e = Engine(screen: Still(s, seen), decider: nil, planner: r, apps: ["Safari", "Finder"], browsers: ["com.apple.Safari"], now: { "2026-01-05 12:00" }, approve: { _ in false }, report: { _ in })
+                e.caution = .vital; e.facts = facts
+                let place = s.appName == "Finder" ? "~/Movies/boats.mp4" : s.url ?? ""
+                e.moments = { j in
+                    // The place has to be right too: the video on the screen, or the file that the user named.
+                    let from: MomentJob.Source = switch j { case .find(_, _, let x), .part(_, _, let x), .frames(_, let x), .go(_, let x): x; case .among: .front }
+                    let right = switch from { case .front: s.appName != "Finder"; case .page(let u): u == place; case .file(let p), .named(let p): s.appName == "Finder" && p.hasSuffix("boats.mp4") }
+                    if !right { seen.lock.withLock { seen.steps.append("WRONG PLACE \(from)"); seen.other += 1 } }
+                    seen.lock.withLock { seen.steps.append("\(j)"); if case .go(let t, _) = j { seen.at = t } }
+                    switch j {
+                    case .find(let q, let w, _): return MomentDesk.answer(Self.talk, q, w, 2_500, "in=" + place)
+                    case .part(let a, let b, _): return MomentResult(ok: true, "in=" + place, text: Self.talk.text(a, b))
+                    case .go(let t, _): return MomentResult(ok: true, "The video stands at \(Clock.text(t)), stopped.")
+                    default: return MomentResult(ok: false, "No.")
+                    }
+                }
+                let o = try? await e.run(q)
+                await r.claude?.shutdown(); await r.codex?.shutdown()
+                let at = seen.lock.withLock { seen.at }, ok = seen.other == 0 && (want == nil ? at == nil : at.map { t in want!.contains { abs(Double($0) * 8 - t) <= 9 } } == true)
+                return "TRIAL \(ok ? "OK  " : "MISS") “\(q)” \(String(format: "%.1f s", Date().timeIntervalSince(t)))\n   " + seen.steps.joined(separator: "\n   ") + "\n   “\(o?.message ?? "error")”"
+            } }
+            for await x in g { print(x) }
+        }
+    }
+
     @Test func boardOnPaper() async {
         let good = Self.paper("""
         p1 box 0 0 460 220 blue
