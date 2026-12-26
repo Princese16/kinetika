@@ -208,6 +208,8 @@ public enum Action: Equatable, Sendable {
     case screenshot(Shot = .screen)
     /// Moves Kinetika's pointer itself; presses nothing in the app.
     case aside(Aside)
+    /// Changes Kinetika's own text on the screen: its size, its place, or takes it away.
+    case mytext(OwnText)
     /// Asks the user briefly and waits for the answer.
     case ask(String)
     /// Starts a long job: many steps until the set time ends. `background`: in the background, without taking the screen.
@@ -239,7 +241,7 @@ public enum Action: Equatable, Sendable {
 
     /// It is only drawn over the screen or a picture is saved: nothing changes in the app.
     public var isFind: Bool { if case .find = self { true } else { false } }
-    public var isOverlay: Bool { switch self { case .mark, .follow, .unfollow, .sketch, .addSketch, .clearMarks, .rule, .dropRule, .record, .stopRecord, .screenshot, .remember, .forget, .aside, .ask, .long, .moment, .camera, .job, .note, .todo: true; default: false } }
+    public var isOverlay: Bool { switch self { case .mark, .follow, .unfollow, .sketch, .addSketch, .clearMarks, .rule, .dropRule, .record, .stopRecord, .screenshot, .remember, .forget, .aside, .mytext, .ask, .long, .moment, .camera, .job, .note, .todo: true; default: false } }
 
     public func describe(on state: ScreenState?) -> String {
         switch self {
@@ -289,6 +291,7 @@ public enum Action: Equatable, Sendable {
         case .clearMarks: return L("Clear the drawings")
         case .bar(let n): return L("Press “\(n)” in the menu bar")
         case .aside: return L("Move Kinetika's pointer")
+        case .mytext: return L("Change Kinetika's text on the screen")
         case .ask: return L("Ask")
         case .moment(let j): return j.name
         case .camera: return L("Look through the camera")
@@ -348,7 +351,7 @@ public enum Action: Equatable, Sendable {
         case .mark(let m): switch m.shape { case .underline: return L("Underlining"); case .circle: return L("Circling"); case .arrow: return L("Showing"); case .check, .cross, .highlight: return L("Marking"); case .outline: return L("Tracing") }
         case .sketch, .addSketch, .board: return L("Drawing")
         case .clearMarks: return L("Clearing")
-        case .aside: return ""
+        case .aside, .mytext: return ""
         case .ask: return L("Asking")
         case .moment(let j): return Text.clip(j.name, 32)
         case .camera: return L("Looking through the camera")

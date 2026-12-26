@@ -200,6 +200,9 @@ public enum Instant: Equatable, Sendable {
         return sizeWord(w)
     }
 
+    /// Whether the words say themselves that Kinetika's text is meant. Other languages are understood by the model.
+    public static func ownsText(_ raw: String) -> Bool { Text.words(raw).contains { ["your", "kinetika"].contains(where: $0.hasPrefix) } }
+
     /// A continuation right after changing the size: "more", "even bigger", "put it back".
     public static func sizeFollowUp(_ raw: String, last: TextSize) -> TextSize? {
         let w = Text.words(raw)

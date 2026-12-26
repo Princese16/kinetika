@@ -1258,5 +1258,9 @@ Waiting for the ad to end
 = Ootan reklaami lõppu
 Checking a video
 = Kontrollin videot
+Change Kinetika's text on the screen
+= Muuda Kinetika teksti ekraanil
+The answer stays until the window changes
+= Vastus jääb, kuni aken vahetub
 """#
 }

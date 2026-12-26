@@ -94,12 +94,43 @@ import Testing
         #expect(out == Outcome(ok: true, message: "5 euros.", keep: true))
     }
 
-    /// The answer stays until something else is asked for: a continuation of the same sentence does not clear it.
-    @Test func answerStaysUntilSomethingElseIsAsked() {
-        #expect(Flow.replacesAnswer(queued: false, more: false, sameTurn: true))
-        #expect(Flow.replacesAnswer(queued: false, more: true, sameTurn: false))
-        #expect(!Flow.replacesAnswer(queued: false, more: true, sameTurn: true))
-        #expect(!Flow.replacesAnswer(queued: true, more: true, sameTurn: false))
+    /// The answer leaves only with its window or page.
+    @Test func textLeavesOnlyWithItsWindow() {
+        let a = Spotted(app: 1, title: "(3) Inbox", url: "https://mail.example/u/0?x=1#inbox", pages: true)
+        #expect(!a.left(for: Spotted(app: 1, title: "(4) Inbox", url: "https://mail.example/u/0?x=1#inbox", pages: true), sameWindow: true))
+        #expect(!a.left(for: Spotted(app: 1, title: "(3) Inbox", url: "https://mail.example/u/0?x=1#inbox?p", pages: true), sameWindow: true))
+        #expect(a.left(for: Spotted(app: 1, title: "Letter to Emma", url: "https://mail.example/u/0?x=1#inbox/77", pages: true), sameWindow: true))
+        #expect(a.left(for: Spotted(app: 1, title: "Weather", url: "https://weather.example/", pages: true), sameWindow: true))
+        #expect(a.left(for: a, sameWindow: false))
+        #expect(a.left(for: Spotted(app: 2, title: a.title, url: a.url, pages: true), sameWindow: true))
+        // A map that was dragged is the same place; another YouTube video is another page.
+        let m = Spotted(app: 1, title: "Google Maps", url: "https://www.google.com/maps/@40.7,-74.0,12z", pages: true)
+        #expect(!m.left(for: Spotted(app: 1, title: "Google Maps", url: "https://www.google.com/maps/@40.8,-74.1,12z", pages: true), sameWindow: true))
+        let y = Spotted(app: 1, title: "One", url: "https://www.youtube.com/watch?v=a", pages: true)
+        #expect(y.left(for: Spotted(app: 1, title: "Two", url: "https://www.youtube.com/watch?v=b", pages: true), sameWindow: true))
+        #expect(!y.left(for: Spotted(app: 1, title: "One", url: "https://www.youtube.com/watch?v=a&t=40", pages: true), sameWindow: true))
+        // Titles in other scripts count too.
+        #expect(Spotted(app: 1, title: "天気", pages: true).left(for: Spotted(app: 1, title: "料理", pages: true), sameWindow: true))
+        // Apps without pages change their title without going anywhere, but another Discord channel is another place.
+        #expect(!Spotted(app: 1, title: "zsh").left(for: Spotted(app: 1, title: "vim"), sameWindow: true))
+        #expect(Spotted(app: 1, title: "#general", pages: true).left(for: Spotted(app: 1, title: "#music", pages: true), sameWindow: true))
+    }
+
+    @Test func ownTextWords() throws {
+        #expect(OwnText("bigger") == .size(.bigger) && OwnText("150%") == .scale(1.5) && OwnText("left") == .move(.left) && OwnText("hide") == .hide && OwnText("5000") == nil && OwnText("") == nil)
+        #expect(try PlannerWire.parse(#"{"say":"","done":true,"hard":false,"look":false,"actions":[{"do":"mytext","id":null,"text":"bigger","at":null,"risky":false}],"title":null}"#).actions.first?.action == .mytext(.size(.bigger)))
+        #expect(Instant.ownsText("make your text bigger") && !Instant.ownsText("make the text bigger"))
+        var b = Brief(), c = Brief(); b.own = OwnText.line("Hello", scale: 1); c.run = UUID()
+        #expect(b.text.contains("mytext") && c.anew(b).contains("no longer on the screen"))
+    }
+
+    /// The wish goes to Kinetika's own text, and the app in front is not touched.
+    @Test func ownTextIsChangedNotTheApp() async throws {
+        final class Got: @unchecked Sendable { var all: [Action] = [] }
+        let got = Got(), s = FakeScreen([mail]), p = FakePlanner([say("", done: true, a: #"{"do":"mytext","id":null,"text":"bigger","risky":false}"#)])
+        var e = engine(s, p); e.ownText = { OwnText.line("It will rain.", scale: 1) }; e.manage = { got.all.append($0); return nil }
+        #expect(try await e.run("I can hardly read what you wrote").ok)
+        #expect(got.all == [.mytext(.size(.bigger))] && s.done.isEmpty && p.prompts[0].contains("It will rain."))
     }
 
     /// Nothing is told after the task is done.

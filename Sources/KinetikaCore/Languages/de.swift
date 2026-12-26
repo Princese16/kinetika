@@ -1258,5 +1258,9 @@ Waiting for the ad to end
 = Warte, bis die Werbung endet
 Checking a video
 = Prüfe ein Video
+Change Kinetika's text on the screen
+= Kinetikas Text auf dem Bildschirm ändern
+The answer stays until the window changes
+= Die Antwort bleibt, bis das Fenster wechselt
 """#
 }

@@ -1266,5 +1266,9 @@ Waiting for the ad to end
 = 광고가 끝나기를 기다리는 중
 Checking a video
 = 동영상 확인 중
+Change Kinetika's text on the screen
+= 화면의 Kinetika 글 바꾸기
+The answer stays until the window changes
+= 창이 바뀔 때까지 답변이 남음
 """#
 }

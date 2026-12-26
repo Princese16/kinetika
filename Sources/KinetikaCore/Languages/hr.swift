@@ -1258,5 +1258,9 @@ Waiting for the ad to end
 = Čekam da oglas završi
 Checking a video
 = Provjeravam videozapis
+Change Kinetika's text on the screen
+= Promijeni Kinetikin tekst na zaslonu
+The answer stays until the window changes
+= Odgovor ostaje dok se prozor ne promijeni
 """#
 }

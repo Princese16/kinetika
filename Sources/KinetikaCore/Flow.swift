@@ -2,9 +2,6 @@ import Foundation
 
 /// A long request in parts: what has been said to the end, what can be begun during speech and what replaces the earlier request.
 public enum Flow {
-    /// Whether a new job clears the answer left on the screen. A part that waited in the queue and a continuation of the same sentence do not: nobody has had time to read the answer.
-    public static func replacesAnswer(queued: Bool, more: Bool, sameTurn: Bool) -> Bool { !queued && !(more && sameTurn) }
-
     /// Words that begin a new part of a task.
     static let commands: Set<String> = Set([
         "open", "close", "find", "search", "click", "write", "send",

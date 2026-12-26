@@ -1258,5 +1258,9 @@ Waiting for the ad to end
 = Aștept să se termine reclama
 Checking a video
 = Verific un videoclip
+Change Kinetika's text on the screen
+= Schimbă textul Kinetika de pe ecran
+The answer stays until the window changes
+= Răspunsul rămâne până se schimbă fereastra
 """#
 }

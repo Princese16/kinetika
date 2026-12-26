@@ -1266,5 +1266,9 @@ Waiting for the ad to end
 = 広告が終わるのを待っています
 Checking a video
 = 動画を確認しています
+Change Kinetika's text on the screen
+= 画面上の Kinetika の文章を変更
+The answer stays until the window changes
+= ウィンドウが変わるまで回答が残る
 """#
 }

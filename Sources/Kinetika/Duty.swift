@@ -29,6 +29,7 @@ extension AppModel {
             guard let new = rules.add(r) else { return "The rule was not saved: there are already \(RuleBook.most) rules, or it contains a password." }
             toast(new.promise, icon: "eye", for: 4)
             return nil
+        case .mytext(let t): return change(t)
         case .follow(let app):
             guard let p = await Feeds.shared.place(app) else { return Self.unread(app ?? "the front app") }
             if !following.contains(p) { following = Array(([p] + following).prefix(3)) }

@@ -1266,5 +1266,9 @@ Waiting for the ad to end
 = Venter til annonsen er ferdig
 Checking a video
 = Sjekker en video
+Change Kinetika's text on the screen
+= Endre Kinetikas tekst på skjermen
+The answer stays until the window changes
+= Svaret blir til vinduet skifter
 """#
 }

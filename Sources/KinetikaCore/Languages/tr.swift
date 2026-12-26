@@ -1266,5 +1266,9 @@ Waiting for the ad to end
 = Reklamın bitmesini bekliyorum
 Checking a video
 = Bir videoya bakıyorum
+Change Kinetika's text on the screen
+= Kinetika'nın ekrandaki metnini değiştir
+The answer stays until the window changes
+= Yanıt, pencere değişene kadar kalır
 """#
 }

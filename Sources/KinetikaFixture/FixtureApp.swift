@@ -17,6 +17,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
     private var board: BoardWindow?
     private var photo: NSWindow?
     private var video: WatchWindow?
+    private var pages: PagesWindow?
     private var item: NSStatusItem?, itemFile = ""
     @objc private func chosen(_ m: NSMenuItem) { try? m.title.write(toFile: itemFile, atomically: true, encoding: .utf8) }
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -56,6 +57,14 @@ final class Delegate: NSObject, NSApplicationDelegate {
             NSApp.setActivationPolicy(.regular)
             let m = BoardWindow(out: CommandLine.arguments.count > i + 1 ? CommandLine.arguments[i + 1] : nil), others = NSApp.windows.filter { $0 !== m.window }
             board = m
+            m.window.makeKeyAndOrderFront(nil)
+            others.forEach { $0.orderOut(nil) }
+        }
+        // Two invented pages in one window: whether the answer leaves with the page.
+        if CommandLine.arguments.contains("--pages") {
+            NSApp.setActivationPolicy(.regular)
+            let m = PagesWindow(), others = NSApp.windows.filter { $0 !== m.window }
+            pages = m
             m.window.makeKeyAndOrderFront(nil)
             others.forEach { $0.orderOut(nil) }
         }

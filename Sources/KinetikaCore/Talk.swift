@@ -147,6 +147,8 @@ public struct Brief: Sendable {
     public var request = "", alternative: String?, screen = "", app = "", place = "", window = "", guide = "", drawn: [String] = [], long = "", history: [String] = []
     public var earlier: [String] = [], facts = "", apps: [String] = [], now = "", picture = false, windowOnly = false
     /// Where the user's mouse stood while speaking; whether the attached picture is from the camera.
+    /// Kinetika's own text on the screen.
+    public var own = ""
     public var pointed = "", camera = false, frames = false
 
     static func steps(_ h: [String]) -> String { Recall.compact(h.suffix(24), full: 8, clip: 2_400, short: 160, budget: 9_000).map { "- " + $0 }.joined(separator: "\n") + "\n" }
@@ -164,7 +166,7 @@ public struct Brief: Sendable {
         if !facts.isEmpty { s += "\nAbout the user and this Mac:\n\(facts)\n" }
         if !earlier.isEmpty { s += "\nEarlier requests, oldest first:\n" + earlier.map { "- " + $0 }.joined(separator: "\n") + "\n" }
         s += "\nInstalled apps: " + apps.prefix(120).joined(separator: ", ") + "\n"
-        s += "\n" + screen + guided + drawing + pictured + ask
+        s += "\n" + screen + guided + drawing + pictured + (own.isEmpty ? "" : "\n" + own + "\n") + ask
         if !pointed.isEmpty { s += "\n" + pointed } else if !mouse.isEmpty { s += "\n" + mouse }
         if !feed.isEmpty { s += "\n" + feed }
         if !long.isEmpty { s += "\n" + long }
@@ -197,6 +199,7 @@ public struct Brief: Sendable {
         if guide != old.guide { s += guided }
         if drawn != old.drawn { s += drawn.isEmpty ? "\nYour drawings are no longer on the screen.\n" : drawing }
         s += pictured
+        if own != old.own || fresh && !own.isEmpty { s += own.isEmpty ? "\nYour own text is no longer on the screen.\n" : "\n" + own + "\n" }
         if fresh, !feed.isEmpty { s += "\n" + feed }
         if pointed.isEmpty, !mouse.isEmpty, mouse != old.mouse || fresh { s += "\n" + mouse }
         s += !fresh && request == old.request && request.count > 200 ? "\nGo on with the same request.\n" : ask

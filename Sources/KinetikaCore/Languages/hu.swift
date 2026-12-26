@@ -1258,5 +1258,9 @@ Waiting for the ad to end
 = Várok a hirdetés végére
 Checking a video
 = Ellenőrzök egy videót
+Change Kinetika's text on the screen
+= A Kinetika szövegének módosítása a képernyőn
+The answer stays until the window changes
+= A válasz marad, amíg az ablak meg nem változik
 """#
 }

@@ -93,14 +93,38 @@ import SwiftUI
 
     private var finding = false
 
-    private func show(_ r: AppModel.Reply) async {
+    /// Where the text stood that a question or an error covered for a while: it comes back to the same place and is not written again.
+    private var spots: [UUID: (frame: NSRect, wide: CGFloat, scale: Double)] = [:]
+
+    /// When asked to move it: closer to that edge of the screen, in an empty place.
+    func move(_ to: OwnText.Side) {
+        guard state.shown, let r = state.reply else { return }
+        let v = Self.turned(panel.screen?.visibleFrame ?? panel.frame), t = text
+        let near = switch to { case .left: CGPoint(x: v.minX, y: t.midY); case .right: CGPoint(x: v.maxX, y: t.midY); case .up: CGPoint(x: t.midX, y: v.minY); case .down: CGPoint(x: t.midX, y: v.maxY) }
+        Task { await show(r, near: near) }
+    }
+
+    private func show(_ r: AppModel.Reply, near aim: CGPoint? = nil) async {
         turn += 1
         let mine = turn
+        if state.shown, let o = state.reply, o.id != r.id { spots[o.id] = (panel.frame, state.wide, state.scale) }
         finding = true
         // The old text does not get in the way of finding a place for the new one.
         state.shown = false
         state.fading = false
+        let again = spots[r.id]
+        spots = spots.filter { $0.key == model.kept?.id }
         state.reply = r
+        if aim == nil, let a = again, a.scale == state.scale {
+            state.wide = a.wide; state.writes = false
+            panel.setFrame(a.frame, display: true)
+            panel.orderFrontRegardless()
+            try? await Task.sleep(for: .milliseconds(20))
+            guard mine == turn else { return }
+            finding = false; state.shown = true
+            model.ink.link(text)
+            return disturbed()
+        }
         guard let c = blob() ?? NSScreen.main.map({ CGPoint(x: $0.frame.midX, y: $0.frame.maxY - 80) }),
               let visible = area() ?? (NSScreen.screens.first { NSMouseInRect(c, $0.frame, false) } ?? NSScreen.main)?.visibleFrame else { finding = false; return }
         let where_ = Self.turned(visible)
@@ -114,11 +138,11 @@ import SwiftUI
         if let t = model.pointerTip.map(Pointer.flip) { avoid.append(CGRect(x: t.x - 14, y: t.y - 14, width: 60, height: 60)) }
         // Next to what is being talked about; if nothing is marked, next to the bubble.
         let ink = model.ink.areas.reduce(CGRect.null) { $0.union($1) }
-        let near = !ink.isNull && where_.intersects(ink) ? CGPoint(x: ink.midX, y: ink.midY) : CGPoint(x: spot.x, y: spot.y + 60)
+        let near = aim ?? (!ink.isNull && where_.intersects(ink) ? CGPoint(x: ink.midX, y: ink.midY) : CGPoint(x: spot.x, y: spot.y + 60))
         let best = map.place(sizes, avoid: avoid, near: near)
         state.wide = widths[best.index]
         state.paper = map.paper(best.frame)
-        state.writes = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        state.writes = aim == nil && again == nil && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         panel.setFrame(Self.turned(best.frame).insetBy(dx: -Self.margin, dy: -Self.margin).integral, display: true)
         panel.orderFrontRegardless()
         // First the new content and then the appearing, so that the animation starts from it.
@@ -133,6 +157,7 @@ import SwiftUI
         turn += 1
         finding = false
         let mine = turn
+        if state.shown, let r = state.reply { spots[r.id] = (panel.frame, state.wide, state.scale) }
         state.fading = state.shown
         state.shown = false
         checking?.cancel()

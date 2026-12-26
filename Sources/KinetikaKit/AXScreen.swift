@@ -707,7 +707,7 @@ public actor AXScreen: Screen {
     public func settle(after action: Action) async {
         let least: Double, most: Double
         switch action {
-        case .type, .replace, .wait, .mark, .follow, .unfollow, .lines, .sketch, .addSketch, .clearMarks, .rule, .dropRule, .record, .stopRecord, .screenshot, .remember, .forget, .aside, .ask, .long, .moment, .camera, .job, .note, .todo: least = 0.08; most = 0.08
+        case .type, .replace, .wait, .mark, .follow, .unfollow, .lines, .sketch, .addSketch, .clearMarks, .rule, .dropRule, .record, .stopRecord, .screenshot, .remember, .forget, .aside, .mytext, .ask, .long, .moment, .camera, .job, .note, .todo: least = 0.08; most = 0.08
         case .fill: least = 0.5; most = 2
         case .cells, .range, .board: least = 0.05; most = 0.05
         case .scroll, .find, .fit: least = 0.12; most = 0.12

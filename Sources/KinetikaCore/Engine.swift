@@ -115,6 +115,8 @@ public struct Engine: Sendable {
     /// The job was started by a rule and not by words said just now: Enter that could send a message then asks.
     public var unattended = false
     /// Rules and recordings. nil: it worked, otherwise why not.
+    /// Kinetika's own text that the user sees now (`OwnText.line`).
+    public var ownText: @Sendable () async -> String = { "" }
     public var manage: @Sendable (Action) async -> String? = { _ in "Not available here." }
     /// What is worth knowing about the user and this Mac.
     public var facts = ""
@@ -408,6 +410,7 @@ public struct Engine: Sendable {
             guard Recording.isAsked(request) else { return .denied("The user did not ask for a recording.") }
             return await manage(a).map { .failed($0) } ?? .ok
         case .stopRecord: return await manage(a).map { .failed($0) } ?? .ok
+        case .mytext: return await manage(a).map { .failed($0) } ?? .ok
         case .job: return .denied("Send it as the only action.")
         case .addSketch(let t):
             let on = await drawn().lazy.compactMap(\.sketch).first
@@ -766,6 +769,7 @@ public struct Engine: Sendable {
             // When something new is said, the old thinking is interrupted (up to three times, so that talk in the background does not disturb the work).
             if pointed.spots.isEmpty, !unattended, let m = await mouse() { brief.mouse = m.mouseLine(front: state.bundleID, windowOnly: windowOnly) }
             brief.feed = feeds(state)
+            brief.own = await ownText()
             brief.pointed = pointed.text(on: state, shown: shown, windowOnly: windowOnly)
             let hinted = !teach && Guide.wanted(request)
             if teach { brief.long = Guide.text + brief.long } else if hinted { brief.long = Guide.maybe + brief.long }
@@ -1407,7 +1411,7 @@ public struct Engine: Sendable {
         case .unfollow: return L("No longer reading.")
         case .fill, .cells: return L("Typed.")
         case .range(_, let clear, _): return clear ? L("Cleared.") : L("Selected.")
-        case .aside: return ""
+        case .aside, .mytext: return ""
         case .bar(let n): return L("Pressed \(n).")
         case .rule: return L("Okay, I'll watch for it.")
         case .dropRule: return L("Deleted.")
@@ -1445,14 +1449,14 @@ extension Action {
     }
     public var needsNoScreen: Bool {
         switch self {
-        case .openApp, .closeApp, .bar, .openURL, .screenshot(.screen), .aside: return true
+        case .openApp, .closeApp, .bar, .openURL, .screenshot(.screen), .aside, .mytext: return true
         default: return false
         }
     }
     /// Whether the window being worked with has to be in front for this. If not, Kinetika's own settings stay where they are.
     public var needsFront: Bool {
         switch self {
-        case .wait, .clearMarks, .screenshot, .aside(.away), .aside(.left), .aside(.right), .aside(.up), .aside(.down), .aside(.mouse): return false
+        case .wait, .clearMarks, .screenshot, .mytext, .aside(.away), .aside(.left), .aside(.right), .aside(.up), .aside(.down), .aside(.mouse): return false
         default: return !needsNoScreen || { if case .aside = self { true } else { false } }()
         }
     }

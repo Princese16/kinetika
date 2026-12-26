@@ -101,6 +101,31 @@ private let trial = ProcessInfo.processInfo.environment["KINETIKA_TRIAL"].flatMa
         }
     }
 
+    /// Whether it is understood when Kinetika's own text is meant, and when the app under it.
+    @Test func ownTextOrTheApp() async {
+        let chat = ScreenState(appName: "Claude", bundleID: "com.anthropic.claudefordesktop", windowTitle: "Recipe plan", elements: [.init(id: 1, kind: .button, label: "New chat"), .init(id: 2, kind: .text, label: "Here is the plan for the week: Monday soup, Tuesday fish, Wednesday pasta."), .init(id: 3, kind: .field, label: "Reply to Claude", multiline: true)])
+        let answer = "Cloudy tomorrow, about 4 degrees, and it may rain in the afternoon. Take an umbrella."
+        // What has to happen: a wish about the text, a new answer without touching it ("say"), or the app ("app").
+        let asked: [(String, [String])] = [("make what you just wrote a bit bigger, I can hardly see it", ["bigger", "scale"]), ("ich kann das kaum lesen, viel zu klein", ["bigger", "scale"]), ("il me gêne, pousse-le à gauche", ["left"]), ("ok, I've read it, you can take it away", ["hide"]), ("write it shorter", ["say"]), ("zoom in the Claude window so the chat is bigger", ["app"]), ("the letters in this chat window are tiny, make them larger", ["app"]), ("too long, say it in five words", ["say"]), ("what did it plan for Tuesday?", ["say"])]
+        await withTaskGroup(of: String.self) { g in
+            for (q, want) in asked { g.addTask {
+                let s = FakeScreen([chat]), r = planner(), t = Date()
+                final class Got: @unchecked Sendable { var all: [String] = [] }
+                let got = Got()
+                var e = Engine(screen: s, decider: nil, planner: r, apps: ["Claude", "Safari"], browsers: ["com.apple.Safari"], now: { "2026-01-05 15:30" }, approve: { _ in true }, report: { _ in })
+                e.caution = .vital; e.ownText = { OwnText.line(answer, scale: 1) }; e.manage = { a in got.all.append("\(a)"); return nil }
+                e.earlier = ["\"what's the weather tomorrow\" → you answered: " + answer]
+                var o: Outcome?, trouble = ""
+                do { o = try await e.run(q) } catch { trouble = " \(error)" }
+                await r.claude?.shutdown(); await r.codex?.shutdown()
+                let said = !(o?.message ?? "").isEmpty
+                let ok = switch want[0] { case "say": got.all.isEmpty && s.done.isEmpty && said; case "app": got.all.isEmpty && !s.done.isEmpty; default: s.done.isEmpty && got.all.count == 1 && want.contains { got.all[0].contains($0) } }
+                return "TRIAL \(ok ? "OK  " : "MISS") “\(q)” \(String(format: "%.1f s", Date().timeIntervalSince(t))) \(got.all) \(s.done) “\(o?.message ?? "error")”" + trouble
+            } }
+            for await x in g { print(x) }
+        }
+    }
+
     /// An invented talk of about twenty minutes: the words that are asked for are mostly not the ones that are said.
     static let talk: Transcript = {
         let filler = ["and we spent a long time in the workshop that spring", "you can see the drawings on the wall behind me", "my sister made most of these photos", "so we wrote everything down in one notebook", "the weather was not really on our side", "people kept asking us what we were building", "we tried three kinds of wood before that"]

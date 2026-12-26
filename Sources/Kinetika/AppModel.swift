@@ -80,7 +80,7 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
         let d = UserDefaults.standard
         if AXIsProcessTrusted(), let v = Self.identity {
             if d.string(forKey: "trustedVersion") != v { d.set(v, forKey: "trustedVersion") }
-            if reply?.text == Trust.advice || reply?.text == ScreenError.noPermission.localizedDescription { reply = nil }
+            if reply?.text == Trust.advice || reply?.text == ScreenError.noPermission.localizedDescription { reply = kept }
         } else if d.string(forKey: "trustedVersion") == nil, d.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?.isEmpty ?? true { d.set(Trust.new, forKey: "trustedVersion") }
     }
     @Published var claudeIn = false
@@ -252,7 +252,7 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
         // After an update the Mac may ask whether the key may be read. Until that is answered, everything else works.
         Task {
             // Checks that need no voice do not ask for the key, so that the Mac does not ask for nothing.
-            let quietly = ["--check", "--check-window", "--check-picture", "--check-browser", "--check-pointer", "--check-mouse", "--check-board", "--demo", "--pictures", "--shots"].contains { CommandLine.arguments.contains($0) }
+            let quietly = ["--check", "--check-window", "--check-text", "--check-picture", "--check-browser", "--check-pointer", "--check-mouse", "--check-board", "--demo", "--pictures", "--shots"].contains { CommandLine.arguments.contains($0) }
             guard !quietly else { return }
             let (g, c) = await Task.detached(operation: { (KeyStore.load(.gemini), KeyStore.load(.claude)) }).value
             if let g, !hasKey { decider = GeminiDecider(key: g); spare = GeminiPlanner(key: g); ears = GeminiEars(key: g); hasKey = true; hearsNow() }
@@ -294,14 +294,61 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
         toastEnd = Task { try? await Task.sleep(for: .seconds(s)); if !Task.isCancelled { toast = nil } }
     }
 
-    /// `keep`: an answer that stays until the user says "that's all" or another job is done. Errors and short messages go away by themselves.
+    /// `keep`: an answer. It stays also when another job starts, until the user says "that's all", a new answer takes its place, or the window it was written for changes.
+    /// Errors and short messages go away by themselves, and the earlier answer comes back after them.
     func say(_ text: String, bad: Bool = false, keep: Bool = false) {
         guard !text.isEmpty else { return }
         readingReply = false
-        reply = Reply(text: text, bad: bad, keep: keep, turn: now.turn)
+        let r = Reply(text: text, bad: bad, keep: keep, turn: now.turn)
+        if keep, !bad { kept = r; watchText(r) }
+        reply = r
         scheduleFade()
         if Waymark.isAboutSettings(text) { showWhereSettingsAre() }
     }
+
+    /// The answer that is still valid, even if an error is shown over it for a while.
+    private(set) var kept: Reply?
+    private var texted: Task<Void, Never>?
+    /// Removes only the text, the drawings stay.
+    func dropText() { kept = nil; reply = nil; texted?.cancel() }
+
+    /// Compares twice a second whether the same window and page are still in front. Nothing is sent to the model.
+    private func watchText(_ r: Reply) {
+        texted?.cancel()
+        texted = Task {
+            // At the end of a job the page may still be loading and windows returning to their places: what settles is remembered.
+            let settled = Date().addingTimeInterval(1.5)
+            var home: Home?, away = 0
+            while !Task.isCancelled, kept?.id == r.id {
+                if let n = await Home.now() {
+                    guard !Task.isCancelled, kept?.id == r.id else { return }
+                    if guiding || Date() < settled || home == nil { home = n; away = 0 }
+                    else if home!.left(for: n) { away += 1; if away >= 2 { kept = nil; if reply?.id == r.id { reply = nil }; return } } else { away = 0 }
+                }
+                try? await Task.sleep(for: .milliseconds(away > 0 ? 200 : 500))
+            }
+        }
+    }
+
+    /// A request about the text itself. Returns the reason if it did not work.
+    func change(_ t: OwnText) -> String? {
+        ownTouched = true
+        switch t {
+        case .size(let s): resize(s)
+        case .scale(let k):
+            let was = textScale
+            textScale = min(2.2, max(0.7, k))
+            lastSize = (Date(), k == 1 ? .normal : textScale < was ? .smaller : .bigger)
+        case .move(let to):
+            guard reply != nil else { return "None of your own text is on the screen now." }
+            moveText(to)
+        case .hide: dropText()
+        }
+        return nil
+    }
+    /// This job changed the text itself: a new sentence does not take its place.
+    private var ownTouched = false
+    var moveText: (OwnText.Side) -> Void = { _ in }
 
     /// The middle of Kinetika's icon at the top of the screen; nil: it cannot be seen now.
     var iconPlace: () -> CGPoint? = { nil }
@@ -357,12 +404,12 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
         guard let r = reply, !r.keep, !readingReply else { return }
         fade = Task {
             try? await Task.sleep(for: .seconds(Self.readingTime(r.text)))
-            if !Task.isCancelled, reply?.id == r.id { reply = nil }
+            if !Task.isCancelled, reply?.id == r.id { reply = kept }
         }
     }
 
     /// Removes the answer and the drawings.
-    func tidy() { reply = nil; ink.clear() }
+    func tidy() { dropText(); ink.clear() }
 
     func resize(_ s: Instant.TextSize) {
         lastSize = (Date(), s)
@@ -385,7 +432,7 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
     func turnOn(typing write: Bool = false) {
         axTrusted = AXIsProcessTrusted()
         toast = nil
-        reply = nil
+        dropText()
         title = ""
         restEnd?.cancel()
         resting = false
@@ -614,7 +661,6 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
             now.writer = w
             now.base = old?.text ?? ""
             writing = true
-            reply = nil
             pointer.begin()
             Task { await self.point(Cue(text: L("Typing"), at: w.place, writes: true)) }
         }
@@ -942,7 +988,6 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         // While teaching, "done" means "I pressed it".
         if yourTurn, ["done", "i m done", "that s it"].contains(Text.words(said).joined(separator: " ")) { touched = (.distantPast, false); return }
         if busy, Instant.quits(said) { tidy(); stop(L("Stopped")); return }
-        var scrolls = false
         switch Instant.parse(text, apps: catalog.names, isBrowser: inBrowser, browser: catalog.browser) {
         case .pause?: pause(); if !busy { releaseKeyboard() }; return
         case .goOn? where paused: goOnWorking(); return
@@ -950,8 +995,8 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         case .goOn? where !busy && shelf != nil: if takeFromShelf() { return }
         case .stop?: if busy { stop(L("Stopped")) } else if recorder.active { stopRecording() } else if hidden != nil { stopHidden() } else { tidy() }; return
         case .recordOff?: if recorder.active { stopRecording() } else { toast(L("Not recording now")) }; if !busy { releaseKeyboard() }; return
-        case .text(let s)?: resize(s); if !busy { releaseKeyboard() }; return
-        case .action(.scroll)?: scrolls = true   // scrolling is allowed while reading a summary
+        // When Kinetika has no text on the screen, "make the text bigger" can mean the page or a document: the model understands that.
+        case .text(let s)? where reply != nil || Instant.ownsText(text): resize(s); if !busy { releaseKeyboard() }; return
         case .listenOff?: turnOff(); return
         case .language(let l)?:
             language = l
@@ -983,9 +1028,8 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
             if !more { toast(L("Okay, adding that"), for: 1.6) }
             return
         }
-        // The old answer goes away not when anything is heard, but when another job starts or a new answer appears.
-        if reply?.bad == true { reply = nil }
-        oldReply = !scrolls && Flow.replacesAnswer(queued: queued, more: more, sameTurn: reply?.turn == now.turn) ? reply?.id : nil
+        if reply?.bad == true { reply = kept }
+        ownTouched = false
         releaseKeyboard()
         toast = nil
         running = text
@@ -1078,6 +1122,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
             return waited
         }
         engine.drawn = { @MainActor in self.ink.drawn }
+        engine.ownText = { @MainActor in self.kept.map { OwnText.line($0.text, scale: self.textScale) } ?? "" }
         engine.feeds = { s in FeedBook.shared.brief(front: s.appName, url: s.url) }
         engine.readback = { q in FeedBook.shared.read(q) }
         engine.inbox = { @MainActor in
@@ -1132,11 +1177,11 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
                 return
             }
             if wasLong { Chime.done() }
-            if !out.quiet { say(out.message, bad: !out.ok, keep: out.keep) } else if !out.message.isEmpty, !out.ok {
+            if ownTouched, out.ok, out.message.count < 80 {} else if !out.quiet { say(out.message, bad: !out.ok, keep: out.keep) } else if !out.message.isEmpty, !out.ok {
                 // Jobs that worked are not commented on: the result can be seen anyway.
                 toast(out.message.trimmingCharacters(in: ["."]), for: 1.6)
             }
-            if taught, out.message.isEmpty { reply = nil }
+            if taught, out.message.isEmpty { dropText() }
             remember(text, out.message.isEmpty ? "done" : out.message)
             if waiting.isEmpty, shelf?.isFresh() == true, reply == nil, toast == nil { toast(L("Say “continue” and I'll go back to the earlier job"), for: 4) }
             if !waiting.isEmpty { let w = waiting.removeFirst(); submit(w.text.hasPrefix(Flow.goesOn) ? String(w.text.dropFirst()).components(separatedBy: " (the whole")[0] : w.text, alt: w.alt, more: true, queued: true) } else { goOn() }
@@ -1146,8 +1191,6 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
     var running = ""
     /// A decision about the job itself, carried out when it ends.
     var afterwards: JobWord?
-    /// The answer of the earlier job: cleared when this job does something.
-    private var oldReply: UUID?
     /// How many times the running job was added to.
     private var added = 0
 
@@ -1221,11 +1264,10 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         case .step(let s):
             status = s
             steps.append(s)
-            if let r = reply, r.id == oldReply { reply = nil }
         case .note(let s): doing = s
         case .title(let s): title = s
         case .teaching(let on): guiding = on; touched = nil; if on { toast(L("I'll show each step, you press"), icon: "hand.tap.fill", for: 3) }
-        case .tell(let s): guiding = true; if s.isEmpty { reply = nil } else { say(s, keep: true) }
+        case .tell(let s): guiding = true; if s.isEmpty { dropText() } else { say(s, keep: true) }
         }
     }
 
@@ -1663,6 +1705,39 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         UserDefaults.standard.set(r.map { "\($0.ok ? "OK" : "ERROR") \($0.name) \($0.detail)" }.joined(separator: "\n") + "\n" + Date().formatted(.iso8601), forKey: "lastVisibleTest")
     }
 
+    /// In its own window with a page: the answer stays after another job and an error, and leaves with the page and with the window.
+    func textCheck(_ url: URL) async -> CheckResult {
+        let name = L("The answer stays until the window changes"), c = NSWorkspace.OpenConfiguration()
+        c.activates = true; c.createsNewApplicationInstance = true; c.arguments = ["--pages"]
+        guard let a = try? await NSWorkspace.shared.openApplication(at: url, configuration: c) else { return CheckResult(name: name, ok: false, detail: "There is no window.") }
+        defer { a.terminate(); dropText() }
+        func nap(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        func gone(_ s: Double) async -> Double? { let t = Date(); while Date().timeIntervalSince(t) < s { if kept == nil { return Date().timeIntervalSince(t) }; await nap(0.05) }; return nil }
+        var page = ""
+        for _ in 0..<60 { page = await Home.now()?.at.url ?? ""; if page.hasPrefix("https://recipes.example") { break }; await nap(0.1) }
+        guard page.hasPrefix("https://recipes.example") else { return CheckResult(name: name, ok: false, detail: "The page did not appear: “\(page)”") }
+        say("A test answer", keep: true); await nap(2.2)
+        let still = kept != nil
+        submit("scroll down"); await nap(0.3)
+        for _ in 0..<50 where busy { await nap(0.1) }
+        say("A test error", bad: true)
+        let size = textScale
+        _ = change(.scale(1.5)); await nap(0.8)
+        let after = kept != nil && textScale == 1.5
+        textScale = size; lastSize = nil
+        DistributedNotificationCenter.default().postNotificationName(.init(SelfTest.bundleID + ".next"), object: nil, userInfo: nil, deliverImmediately: true)
+        let tab = await gone(3)
+        await nap(0.5)
+        say("Another answer", keep: true); await nap(2.2)
+        let second = kept != nil
+        c.arguments = []
+        let b = try? await NSWorkspace.shared.openApplication(at: url, configuration: c)
+        let window = await gone(5)
+        b?.terminate()
+        func secs(_ t: Double?) -> String { t.map { String(format: "%.1f s", $0) } ?? "NO" }
+        return CheckResult(name: name, ok: still && after && tab != nil && second && window != nil, detail: "stays \(still), after another job and an error \(after), leaves with the page \(secs(tab)), is back \(second), leaves with the window \(secs(window))")
+    }
+
     func runChecks() {
         guard !checking, !busy, let url = Bundle.main.url(forResource: "TestWindow", withExtension: "app") else { return }
         checking = true
@@ -1673,6 +1748,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
             checks += await SelfTest.drawing(app: url, catalog: catalog, point: { @MainActor c in await self.pointer.show(c) }, draw: { @MainActor d in self.ink.add(d) }, wipe: { @MainActor in self.ink.clear() })
             checks += await SelfTest.contour(app: url, catalog: catalog, point: { @MainActor c in await self.pointer.show(c) }, draw: { @MainActor d in self.ink.add(d) })
             ink.clear()
+            checks.append(await textCheck(url))
             pointer.finish(ok: checks.allSatisfy(\.ok))
             if !micOn, !CommandLine.arguments.contains("--no-microphone") { checks.append(await SelfTest.microphone()) }
             checking = false

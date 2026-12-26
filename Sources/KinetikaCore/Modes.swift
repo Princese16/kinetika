@@ -178,7 +178,7 @@ public enum Guide {
         guard w.count <= 10 else { return false }
         return ["do it for me", "do it yourself", "you do it", "just do it", "finish it yourself", "press it yourself"].contains { t.contains(" " + $0 + " ") }
     }
-    static func allowed(_ a: Action) -> Bool { switch a { case .scroll, .find, .fit, .wait, .mark, .sketch, .addSketch, .clearMarks, .aside, .ask, .remember, .forget: true; default: false } }
+    static func allowed(_ a: Action) -> Bool { switch a { case .scroll, .find, .fit, .wait, .mark, .sketch, .addSketch, .clearMarks, .aside, .mytext, .ask, .remember, .forget: true; default: false } }
     static func moves(_ a: Action) -> Bool { switch a { case .scroll, .find, .fit, .wait: true; default: false } }
 
     static let maybe = "Some words sound like a wish to be taught, but that proves nothing: they may be dictated text, a message to someone else, a remark about another program, or simply a wish to see something. Send teach only if the user really asks you to show THEM how to do something on this Mac themselves. Otherwise do what they want, as usual.\n"

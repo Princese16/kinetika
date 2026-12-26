@@ -1258,5 +1258,9 @@ Waiting for the ad to end
 = Чакам рекламата да свърши
 Checking a video
 = Проверявам видеоклип
+Change Kinetika's text on the screen
+= Промяна на текста на Kinetika на екрана
+The answer stays until the window changes
+= Отговорът остава, докато прозорецът не се смени
 """#
 }

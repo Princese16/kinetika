@@ -8,6 +8,7 @@ public struct CheckResult: Identifiable, Equatable, Sendable {
     public var name: String
     public var ok: Bool
     public var detail: String
+    public init(name: String, ok: Bool, detail: String) { self.name = name; self.ok = ok; self.detail = detail }
 }
 
 /// Checks real reading and control of the screen in the test window.

@@ -1266,5 +1266,9 @@ Waiting for the ad to end
 = 正在等待广告结束
 Checking a video
 = 正在查看视频
+Change Kinetika's text on the screen
+= 更改屏幕上的 Kinetika 文字
+The answer stays until the window changes
+= 回答会保留到窗口切换为止
 """#
 }

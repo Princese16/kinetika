@@ -1258,5 +1258,9 @@ Waiting for the ad to end
 = Čekám na konec reklamy
 Checking a video
 = Kontroluji video
+Change Kinetika's text on the screen
+= Změnit text Kinetiky na obrazovce
+The answer stays until the window changes
+= Odpověď zůstává, dokud se nezmění okno
 """#
 }

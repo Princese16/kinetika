@@ -1258,5 +1258,9 @@ Waiting for the ad to end
 = Laukiu, kol baigsis reklama
 Checking a video
 = Tikrinu vaizdo įrašą
+Change Kinetika's text on the screen
+= Pakeisti „Kinetika“ tekstą ekrane
+The answer stays until the window changes
+= Atsakymas lieka, kol pasikeičia langas
 """#
 }

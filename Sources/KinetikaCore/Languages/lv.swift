@@ -1258,5 +1258,9 @@ Waiting for the ad to end
 = Gaidu reklāmas beigas
 Checking a video
 = Pārbaudu video
+Change Kinetika's text on the screen
+= Mainīt Kinetika tekstu ekrānā
+The answer stays until the window changes
+= Atbilde paliek, līdz mainās logs
 """#
 }

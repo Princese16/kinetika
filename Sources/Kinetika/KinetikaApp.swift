@@ -19,6 +19,17 @@ import SwiftUI
             Task { if a[0] == "--check-video" { await VideoCheck.run(u, a[1], early: a.contains("--early")) } else if a.count > 4 { await VideoCheck.recording(a[1], a[2], a[3], a[4], show: a.contains("--show")) }; exit(0) }
             app.run(); return
         }
+        // `--check-text FILE`: only whether the answer stays and leaves when it should, in its own test window.
+        if let i = CommandLine.arguments.firstIndex(of: "--check-text"), CommandLine.arguments.count > i + 1, let u = Bundle.main.url(forResource: "TestWindow", withExtension: "app") {
+            let o = CommandLine.arguments[i + 1]
+            app.setActivationPolicy(.accessory)
+            Task { @MainActor in
+                let r = await AppModel().textCheck(u)
+                try? "\(r.ok ? "OK" : "ERROR") \(r.name): \(r.detail)\ndone".write(toFile: o, atomically: true, encoding: .utf8)
+                exit(0)
+            }
+            app.run(); return
+        }
         // `--check-contour FOLDER [PHOTO]`: only the contour check, without keys, settings or a model.
         if let i = CommandLine.arguments.firstIndex(of: "--check-contour"), CommandLine.arguments.count > i + 1, let u = Bundle.main.url(forResource: "TestWindow", withExtension: "app") {
             let o = CommandLine.arguments[i + 1], p = CommandLine.arguments.count > i + 2 ? CommandLine.arguments[i + 2] : SelfTest.photoPath
@@ -122,6 +133,7 @@ private final class PanelHost: NSHostingView<PanelView> {
             return CGPoint(x: i.midX, y: i.minY + i.height * 0.3)
         }
         model.releaseKeyboard = { [weak self] in self?.releaseKeyboard() }
+        model.moveText = { [weak self] in self?.words.move($0) }
         model.takeKeyboard = { [weak self] in self?.takeKeyboard() }
         model.blobMoved = { [weak self] in self?.dropped() }
         model.blobCenter = { [weak self] in self.flatMap { $0.panel.isVisible ? $0.anchor : nil } }
