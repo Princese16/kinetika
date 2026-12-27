@@ -110,6 +110,7 @@ private final class PanelHost: NSHostingView<PanelView> {
     private var lastEscape = Date.distantPast
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        model.moveText = { [weak self] to in guard let self else { return }; if self.words.shown != nil { self.words.move(to) } else { self.pins.values.forEach { $0.move(to) } } }
         #if DEBUG
         if let i = CommandLine.arguments.firstIndex(of: "--demo") {
             makePanel()
@@ -135,7 +136,6 @@ private final class PanelHost: NSHostingView<PanelView> {
             return CGPoint(x: i.midX, y: i.minY + i.height * 0.3)
         }
         model.releaseKeyboard = { [weak self] in self?.releaseKeyboard() }
-        model.moveText = { [weak self] to in guard let self else { return }; if self.words.shown != nil { self.words.move(to) } else { self.pins.values.forEach { $0.move(to) } } }
         model.takeKeyboard = { [weak self] in self?.takeKeyboard() }
         model.blobMoved = { [weak self] in self?.dropped() }
         model.blobCenter = { [weak self] in self.flatMap { $0.panel.isVisible ? $0.anchor : nil } }
@@ -330,7 +330,7 @@ private final class PanelHost: NSHostingView<PanelView> {
     private func keepPins() {
         for r in model.pinned where pins[r.id] == nil {
             let p = ReplyPanel(model, pin: r, at: words.spot(of: r.id))
-            p.blob = words.blob
+            p.blob = words.blob; p.area = words.area; p.room = words.room
             p.others = { [weak self] in guard let self else { return [] }; return [self.words.shown].compactMap { $0 } + self.pins.filter { $0.key != r.id }.values.compactMap(\.shown) }
             pins[r.id] = p
         }

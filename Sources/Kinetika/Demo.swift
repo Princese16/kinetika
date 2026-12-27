@@ -55,6 +55,26 @@ import SwiftUI
             try? log.write(toFile: dir + "/p.txt", atomically: true, encoding: .utf8)
             NSApp.terminate(nil); return
         }
+        // Short: the texts that were asked to stay, next to a new answer.
+        if CommandLine.arguments.contains("--kept") {
+            m.showPanel(true); m.on = true
+            func places() -> String { NSApp.windows.filter { $0.title == "Kinetika answer" && $0.isVisible }.map { "\(Int($0.frame.minX - box.minX)),\(Int($0.frame.minY - box.minY)) \(Int($0.frame.width))x\(Int($0.frame.height))" }.sorted().joined(separator: " | ") }
+            var log = ""
+            func step(_ name: String, _ s: Double = 1.6) async { await nap(s); shot(name); log += "\(name): \(places())\n" }
+            await nap(0.8)
+            m.say("Shopping:\n• milk\n• bread\n• butter", keep: true); await step("1-answer")
+            _ = m.change(.keep(next: false)); await step("2-kept")
+            m.say("It will be cloudy tomorrow, about 4 degrees.", keep: true); await step("3-new-answer")
+            _ = m.change(.size(.bigger)); await step("4-bigger")
+            _ = m.change(.keep(next: false)); await step("5-two-kept")
+            _ = m.change(.move(.left)); await step("6-moved")
+            if let id = m.pinned.first?.id { m.unpin(id) }; await step("7-one-closed")
+            m.tidy(all: false); await step("8-after-thanks")
+            m.tidy(); await step("9-enough")
+            m.textScale = 1
+            try? log.write(toFile: dir + "/places.txt", atomically: true, encoding: .utf8)
+            NSApp.terminate(nil); return
+        }
         do {
             let old = m.memory
             m.memory = Memory(text: L("Email: Gmail in the browser (https://mail.google.com). VPN app: Windscribe. Alex is my brother"))
