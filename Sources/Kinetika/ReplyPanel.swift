@@ -29,8 +29,16 @@ import SwiftUI
     var area: () -> CGRect? = { nil }
     var room: (CGRect) async -> Room
 
-    init(_ m: AppModel) {
+    /// A text that was asked to stay has its own window; nil: the usual answer.
+    let pin: AppModel.Reply?
+    /// The other texts of Kinetika on the screen: not to be put over them.
+    var others: () -> [CGRect] = { [] }
+    typealias Spot = (frame: NSRect, wide: CGFloat, scale: Double)
+
+    init(_ m: AppModel, pin: AppModel.Reply? = nil, at home: Spot? = nil) {
         model = m
+        self.pin = pin
+        if let pin, let home { spots[pin.id] = home }
         let catalog = m.catalog
         room = { area in
             if let r = await Look.room(area) { return r }
@@ -47,7 +55,7 @@ import SwiftUI
         panel.animationBehavior = .none
         panel.isMovableByWindowBackground = true
         panel.title = "Kinetika answer"
-        let host = ReplyHost(rootView: ReplyHolder(state: state, model: m))
+        let host = ReplyHost(rootView: ReplyHolder(state: state, model: m, pin: pin?.id))
         host.sizingOptions = []
         panel.contentView = host
         for n in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification] {
@@ -56,7 +64,7 @@ import SwiftUI
         // When the text is dragged, the arrows follow it.
         NotificationCenter.default.publisher(for: NSWindow.didMoveNotification, object: panel).receive(on: RunLoop.main).sink { [weak self] _ in
             guard let self, self.state.shown, !self.finding else { return }
-            self.model.ink.link(self.text, animated: false)
+            if self.pin == nil { self.model.ink.link(self.text, animated: false) }
             self.disturbed()
         }.store(in: &bag)
     }
@@ -85,7 +93,7 @@ import SwiftUI
 
     /// Called every time the model changes.
     func update() {
-        let r = model.on && model.pending == nil && model.question == nil ? model.reply : nil
+        let r = pin.map { p in model.on && model.pinned.contains { $0.id == p.id } ? p : nil } ?? (model.on && model.pending == nil && model.question == nil ? model.reply : nil)
         if let r {
             if r.id != state.reply?.id || !state.shown && !finding { state.scale = model.textScale; Task { await show(r) } } else if model.textScale != state.scale { rescale() }
         } else if state.shown || finding { hide() }
@@ -94,7 +102,9 @@ import SwiftUI
     private var finding = false
 
     /// Where the text stood that a question or an error covered for a while: it comes back to the same place and is not written again.
-    private var spots: [UUID: (frame: NSRect, wide: CGFloat, scale: Double)] = [:]
+    private var spots: [UUID: Spot] = [:]
+    /// Where this text is now or was a moment ago.
+    func spot(of id: UUID) -> Spot? { state.reply?.id == id && state.shown ? (panel.frame, state.wide, state.scale) : spots[id] }
 
     /// When asked to move it: closer to that edge of the screen, in an empty place.
     func move(_ to: OwnText.Side) {
@@ -113,7 +123,7 @@ import SwiftUI
         state.shown = false
         state.fading = false
         let again = spots[r.id]
-        spots = spots.filter { $0.key == model.kept?.id }
+        spots = spots.filter { $0.key == model.kept?.id || $0.key == pin?.id }
         state.reply = r
         if aim == nil, let a = again, a.scale == state.scale {
             state.wide = a.wide; state.writes = false
@@ -122,7 +132,7 @@ import SwiftUI
             try? await Task.sleep(for: .milliseconds(20))
             guard mine == turn else { return }
             finding = false; state.shown = true
-            model.ink.link(text)
+            if pin == nil { model.ink.link(text) }
             return disturbed()
         }
         guard let c = blob() ?? NSScreen.main.map({ CGPoint(x: $0.frame.midX, y: $0.frame.maxY - 80) }),
@@ -133,6 +143,7 @@ import SwiftUI
         let base = 300 * max(1, state.scale), widths: [CGFloat] = r.text.count > 60 ? [min(560, base), min(440, base * 0.74), min(620, base * 1.35)] : [min(560, base)]
         let sizes = widths.map { size(r, $0) }
         var avoid = model.ink.areas.map { $0.insetBy(dx: -18, dy: -16) }
+        avoid += others().map { $0.insetBy(dx: -14, dy: -12) }
         let spot = Pointer.flip(c)
         avoid.append(CGRect(x: spot.x - 42, y: spot.y - 42, width: 84, height: 84))
         if let t = model.pointerTip.map(Pointer.flip) { avoid.append(CGRect(x: t.x - 14, y: t.y - 14, width: 60, height: 60)) }
@@ -150,7 +161,7 @@ import SwiftUI
         guard mine == turn else { return }
         finding = false
         state.shown = true
-        model.ink.link(text)
+        if pin == nil { model.ink.link(text) }
     }
 
     private func hide() {
@@ -161,7 +172,7 @@ import SwiftUI
         state.fading = state.shown
         state.shown = false
         checking?.cancel()
-        model.ink.link(nil, animated: false)
+        if pin == nil { model.ink.link(nil, animated: false) }
         Task { try? await Task.sleep(for: .milliseconds(300)); if mine == turn { panel.orderOut(nil); state.reply = nil; state.fading = false } }
     }
 
@@ -198,12 +209,13 @@ private final class ReplyHost: NSHostingView<ReplyHolder> {
 struct ReplyHolder: View {
     @ObservedObject var state: ReplyPanel.State
     let model: AppModel
+    var pin: UUID?
     var body: some View {
         Color.clear.overlay {
             if let r = state.reply {
                 // While a place is being looked for, the text is not written yet: writing starts together with appearing.
                 if state.shown || state.fading {
-                    ReplyBubble(reply: r, scale: state.scale, wide: state.wide, paper: state.paper, writes: state.writes, reading: { model.readingReply = $0 }) { model.tidy() }
+                    ReplyBubble(reply: r, scale: state.scale, wide: state.wide, paper: state.paper, writes: state.writes, reading: { if pin == nil { model.readingReply = $0 } }) { if let pin { model.unpin(pin) } else { model.tidy(all: false) } }
                         .id(r.id).fixedSize().opacity(state.shown ? 1 : 0).animation(.easeOut(duration: 0.2), value: state.shown)
                 }
             }

@@ -234,6 +234,12 @@ public enum Instant: Equatable, Sendable {
         return .away
     }
 
+    /// Only a thank-you or "got it", in English or the chosen language: a text that was asked to stay does not go because of it, the user has to say it is enough.
+    public static func onlyThanks(_ raw: String) -> Bool {
+        let w = Text.words(raw)
+        if Words.now?.thanks.contains(w.joined(separator: " ")) == true { return true }
+        return !w.isEmpty && w.allSatisfy { ["thanks", "thank", "you", "very", "much", "so", "a", "lot", "ok", "okay", "got", "it"].contains($0) }
+    }
     static let tidyPhrases: Set<String> = [
         "thanks", "thank you", "clear", "hide", "got it", "that s all", "that s all thanks", "thanks a lot", "thank you very much", "okay thanks", "ok thanks", "never mind", "hide the answer", "hide answer", "clear the screen", "clear screen",
         "remove the drawings", "clear the drawings",

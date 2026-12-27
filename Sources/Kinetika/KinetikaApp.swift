@@ -101,6 +101,8 @@ private final class PanelHost: NSHostingView<PanelView> {
     private let model = AppModel()
     private var panel: FloatingPanel!
     private var words: ReplyPanel!
+    /// The texts the user asked to keep, each in its own window.
+    private var pins: [UUID: ReplyPanel] = [:]
     private var settings: NSWindow?
     private var item: NSStatusItem!
     private var monitors: [Any] = []
@@ -133,7 +135,7 @@ private final class PanelHost: NSHostingView<PanelView> {
             return CGPoint(x: i.midX, y: i.minY + i.height * 0.3)
         }
         model.releaseKeyboard = { [weak self] in self?.releaseKeyboard() }
-        model.moveText = { [weak self] in self?.words.move($0) }
+        model.moveText = { [weak self] to in guard let self else { return }; if self.words.shown != nil { self.words.move(to) } else { self.pins.values.forEach { $0.move(to) } } }
         model.takeKeyboard = { [weak self] in self?.takeKeyboard() }
         model.blobMoved = { [weak self] in self?.dropped() }
         model.blobCenter = { [weak self] in self.flatMap { $0.panel.isVisible ? $0.anchor : nil } }
@@ -180,11 +182,11 @@ private final class PanelHost: NSHostingView<PanelView> {
         let mask: NSEvent.EventTypeMask = [.keyDown, .leftMouseDown, .rightMouseDown]
         // In other apps
         if let m = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] e in
-            if e.type == .leftMouseDown { self?.model.ink.clicked(); self?.words.disturbed() }
+            if e.type == .leftMouseDown { self?.model.ink.clicked(); self?.words.disturbed(); self?.pins.values.forEach { $0.disturbed() } }
             guard let self, e.cgEvent?.getIntegerValueField(.eventSourceUserData) != AXScreen.eventMark else { return }
             if e.type == .keyDown, e.keyCode == 53 { self.escape() } else { self.model.userTookOver(typed: e.type == .keyDown) }
         }) { monitors.append(m) }
-        if let m = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel, handler: { [weak self] _ in self?.model.ink.scrolled(); self?.words.disturbed() }) { monitors.append(m) }
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel, handler: { [weak self] _ in self?.model.ink.scrolled(); self?.words.disturbed(); self?.pins.values.forEach { $0.disturbed() } }) { monitors.append(m) }
         // In the panel itself
         if let m = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] e in
             if e.keyCode == 53, e.window === self?.panel { self?.escape(); return nil }
@@ -218,10 +220,11 @@ private final class PanelHost: NSHostingView<PanelView> {
         panel.contentView = host
         words = ReplyPanel(model)
         words.blob = { [weak self] in self.flatMap { $0.panel.isVisible ? $0.anchor : nil } }
+        words.others = { [weak self] in self?.pins.values.compactMap(\.shown) ?? [] }
         model.ink.room = words.room
         model.ink.taken = { [weak self] in
             guard let self, self.panel.isVisible, let c = self.anchor.map(Pointer.flip) else { return [] }
-            return [CGRect(x: c.x - 42, y: c.y - 42, width: 84, height: 84)] + [self.words.shown].compactMap { $0 }
+            return [CGRect(x: c.x - 42, y: c.y - 42, width: 84, height: 84)] + [self.words.shown].compactMap { $0 } + self.pins.values.compactMap(\.shown)
         }
         NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification, object: panel).receive(on: RunLoop.main).sink { [weak self] _ in
             guard let self, self.model.typing, self.model.input.isEmpty, !self.panel.isKeyWindow else { return }
@@ -323,8 +326,21 @@ private final class PanelHost: NSHostingView<PanelView> {
         UserDefaults.standard.set((a.y - f.minY) / f.height, forKey: "blobY")
     }
 
+    /// Opens a window for every kept text, where the text already was, and closes the ones that are not needed.
+    private func keepPins() {
+        for r in model.pinned where pins[r.id] == nil {
+            let p = ReplyPanel(model, pin: r, at: words.spot(of: r.id))
+            p.blob = words.blob
+            p.others = { [weak self] in guard let self else { return [] }; return [self.words.shown].compactMap { $0 } + self.pins.filter { $0.key != r.id }.values.compactMap(\.shown) }
+            pins[r.id] = p
+        }
+        pins.values.forEach { $0.update() }
+        for id in pins.keys where !model.pinned.contains(where: { $0.id == id }) { pins[id] = nil }
+    }
+
     /// The window grows at once, but shrinks only after the animation ends: so nothing jumps.
     private func fit() {
+        keepPins()
         words.update()
         guard model.on || model.resting, let a = anchor, !BlobLayerView.dragging else { return }
         shrink?.cancel()
@@ -342,12 +358,13 @@ private final class PanelHost: NSHostingView<PanelView> {
 
     /// If Kinetika covers a place it has to press itself, it steps aside for a moment.
     private func stepAside(_ p: CGPoint) async {
-        let over = [panel!, words.panel!].filter { $0.isVisible && $0.frame.contains(Pointer.flip(p)) }
+        let texts = [words!] + pins.values
+        let over = ([panel!] + texts.map { $0.panel! }).filter { $0.isVisible && $0.frame.contains(Pointer.flip(p)) }
         guard !over.isEmpty else { return }
         over.forEach { $0.orderOut(nil) }
         Task {
             try? await Task.sleep(for: .milliseconds(700))
-            if model.on { over.forEach { if $0 === panel || words.state.shown { $0.orderFrontRegardless() } } }
+            if model.on { over.forEach { w in if w === panel || texts.contains(where: { $0.panel === w && $0.state.shown }) { w.orderFrontRegardless() } } }
         }
         try? await Task.sleep(for: .milliseconds(60))
     }

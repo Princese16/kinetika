@@ -1262,5 +1262,7 @@ Change Kinetika's text on the screen
 = Promijeni Kinetikin tekst na zaslonu
 The answer stays until the window changes
 = Odgovor ostaje dok se prozor ne promijeni
+It stays until you say “that's enough”
+= Ostaje dok ne kažeš „dosta“
 """#
 }

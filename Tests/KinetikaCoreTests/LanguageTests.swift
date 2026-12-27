@@ -132,6 +132,21 @@ private func holes(_ s: String) -> [String] { s.matches(of: #/\{\d\}/#).map { St
         #expect(Consent.question("Type: hello") == "Type: hello?")
     }
 
+    /// A thank-you leaves a kept text where it is, and what the message tells the user to say takes it away, in every language.
+    @Test func keptText() {
+        for l in Lang.allCases {
+            speaking(l) {
+                let told = L("It stays until you say “that's enough”")
+                let quoted = told.split(omittingEmptySubsequences: false, whereSeparator: { "“”„‘’«»「」\"".contains($0) })
+                #expect(quoted.count == 3, "\(l): \(told)")
+                let say = quoted.count == 3 ? String(quoted[1]).trimmingCharacters(in: .whitespaces) : ""
+                #expect(Instant.parse(say, apps: [], isBrowser: false) == .stop && !Instant.onlyThanks(say), "\(l): \(say)")
+                for t in ["Thanks!", "Okay, got it"] + (Words.now.map { $0.thanks.exact.sorted() + $0.thanks.phrases.sorted() } ?? []) { #expect(Instant.onlyThanks(t), "\(l): \(t)") }
+                for t in ["thanks, that's enough", "hide", ""] { #expect(!Instant.onlyThanks(t), "\(l): \(t)") }
+            }
+        }
+    }
+
     /// Whatever language the program speaks, dangerous buttons are recognised in all of them.
     @Test func dangerous() {
         for l in others {

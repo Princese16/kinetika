@@ -1262,5 +1262,7 @@ Change Kinetika's text on the screen
 = Muuta Kinetikan tekstiä näytöllä
 The answer stays until the window changes
 = Vastaus pysyy, kunnes ikkuna vaihtuu
+It stays until you say “that's enough”
+= Pysyy, kunnes sanot ”riittää”
 """#
 }

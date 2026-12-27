@@ -1262,5 +1262,7 @@ Change Kinetika's text on the screen
 = Αλλαγή του κειμένου του Kinetika στην οθόνη
 The answer stays until the window changes
 = Η απάντηση μένει μέχρι να αλλάξει το παράθυρο
+It stays until you say “that's enough”
+= Μένει μέχρι να πεις «αρκεί»
 """#
 }

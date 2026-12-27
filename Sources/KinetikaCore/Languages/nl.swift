@@ -1262,5 +1262,7 @@ Change Kinetika's text on the screen
 = Kinetika's tekst op het scherm aanpassen
 The answer stays until the window changes
 = Het antwoord blijft tot het venster verandert
+It stays until you say “that's enough”
+= Blijft staan tot je ‘genoeg’ zegt
 """#
 }

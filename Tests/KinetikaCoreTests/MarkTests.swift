@@ -116,7 +116,26 @@ import Testing
         #expect(Spotted(app: 1, title: "#general", pages: true).left(for: Spotted(app: 1, title: "#music", pages: true), sameWindow: true))
     }
 
+    @Test func textStaysAsLongAsItTakesToRead() {
+        func many(_ w: String, _ n: Int, _ by: String = " ") -> String { Array(repeating: w, count: n).joined(separator: by) }
+        #expect(OwnText.seconds("Done.") == 5)
+        #expect(OwnText.seconds(many("word", 20)) == 8)
+        #expect(OwnText.seconds("• " + many("word", 100, "\n• ")) == 40)
+        // No spaces between words: a long text stays longer than a short one, about as long as its translation.
+        #expect(OwnText.seconds("完了しました。") == 5)
+        #expect(Text.count("明日は曇りで、午後は雨が降るかもしれません。") >= 8)
+        for s in ["明日は曇りで、午後は雨が降るかもしれません。傘を持って行ってください。", "明天多云，下午可能会下雨，记得带上雨伞。", "พรุ่งนี้มีเมฆมากและอาจมีฝนตกในตอนบ่ายอย่าลืมพกร่มไปด้วย"] {
+            let t = OwnText.seconds(many(s, 6, ""))
+            #expect(t > 18 && t < 60, "\(s): \(t)")
+        }
+        // Korean has spaces, and English words among Chinese ones count too.
+        #expect(Text.count("내일은 흐리고 오후에 비가 올 수 있어요") == 7)
+        #expect(Text.count("打开 Safari") >= 2)
+    }
+
     @Test func ownTextWords() throws {
+        #expect(OwnText("keep") == .keep(next: false) && OwnText("keep new") == .keep(next: true) && OwnText("release") == .release && OwnText("back") == .back)
+        #expect(OwnText.line("", scale: 1).isEmpty && OwnText.line("", scale: 1, kept: ["Milk"]).contains("Milk") && OwnText.line("One", scale: 1, kept: ["Two"]).contains("Two"))
         #expect(OwnText("bigger") == .size(.bigger) && OwnText("150%") == .scale(1.5) && OwnText("left") == .move(.left) && OwnText("hide") == .hide && OwnText("5000") == nil && OwnText("") == nil)
         #expect(try PlannerWire.parse(#"{"say":"","done":true,"hard":false,"look":false,"actions":[{"do":"mytext","id":null,"text":"bigger","at":null,"risky":false}],"title":null}"#).actions.first?.action == .mytext(.size(.bigger)))
         #expect(Instant.ownsText("make your text bigger") && !Instant.ownsText("make the text bigger"))

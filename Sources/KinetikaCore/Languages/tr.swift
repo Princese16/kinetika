@@ -1270,5 +1270,7 @@ Change Kinetika's text on the screen
 = Kinetika'nın ekrandaki metnini değiştir
 The answer stays until the window changes
 = Yanıt, pencere değişene kadar kalır
+It stays until you say “that's enough”
+= “Yeter” diyene kadar kalır
 """#
 }

@@ -1262,5 +1262,7 @@ Change Kinetika's text on the screen
 = Pakeisti „Kinetika“ tekstą ekrane
 The answer stays until the window changes
 = Atsakymas lieka, kol pasikeičia langas
+It stays until you say “that's enough”
+= Liks, kol pasakysi „užtenka“
 """#
 }

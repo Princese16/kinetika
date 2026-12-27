@@ -7,6 +7,12 @@ public enum OwnText: Equatable, Sendable {
     case scale(Double)
     case move(Side)
     case hide
+    /// The user wants the text to stay until they say it is enough. `next`: the one the model is giving now.
+    case keep(next: Bool)
+    /// The kept texts are not needed any more.
+    case release
+    /// Show once more the one that has just gone.
+    case back
     public enum Side: String, CaseIterable, Sendable { case left, right, up, down }
 
     public init?(_ s: String) {
@@ -16,6 +22,10 @@ public enum OwnText: Equatable, Sendable {
         case "smaller": self = .size(.smaller)
         case "normal": self = .size(.normal)
         case "hide": self = .hide
+        case "keep": self = .keep(next: false)
+        case "keep new": self = .keep(next: true)
+        case "release": self = .release
+        case "back": self = .back
         default:
             if let d = Side(rawValue: t) { self = .move(d); return }
             guard let n = Double(t.replacingOccurrences(of: "%", with: "").trimmingCharacters(in: .whitespaces)), n >= 40, n <= 300 else { return nil }
@@ -23,8 +33,15 @@ public enum OwnText: Equatable, Sendable {
         }
     }
 
+    /// How long a text is visible: 0.4 s for a word, but not less than 5 s.
+    public static func seconds(_ text: String) -> Double { max(5, 0.4 * Double(Text.count(text))) }
+
     /// For the model: what is written on the screen now, and that the user is mostly talking about that.
-    public static func line(_ text: String, scale: Double) -> String {
+    public static func line(_ text: String, scale: Double, kept: [String] = []) -> String {
+        let held = kept.isEmpty ? "" : "Texts of yours that stay on the screen because the user asked for it (mytext release takes them away when the user has had enough of them, in whatever words):\n" + kept.map { "- " + PlannerWire.quote(Text.clip($0, 600)) }.joined(separator: "\n")
+        return text.isEmpty ? held : now(text, scale) + (held.isEmpty ? "" : "\n" + held)
+    }
+    private static func now(_ text: String, _ scale: Double) -> String {
         """
         Your own text that the user sees on the screen now, written by you, not part of any app (letters \(Int((scale * 100).rounded())) %): \(PlannerWire.quote(Text.clip(text, 1_200)))
         The user can talk about it in any words: "the text", "the letters", "your answer", "what you wrote", "it", "this". Wishes about how a text looks (size, place, being in the way, going away) mean THIS text and the action mytext, not the app in front. But when they name an app, a window, a page, a chat, a picture or a document, also as "the letters in this window" or "the text on this page", or the words fit only that, they mean that thing: then change it there (for example cmd+plus in that app) and do not send mytext. If they want the text to say something else (shorter, simpler, in another language, a mistake put right), that is about the words and not the letters: only answer with the new text in say, without mytext; it takes the place of the old one.

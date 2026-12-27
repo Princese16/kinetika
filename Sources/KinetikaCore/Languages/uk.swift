@@ -1262,5 +1262,7 @@ Change Kinetika's text on the screen
 = Змінити текст Kinetika на екрані
 The answer stays until the window changes
 = Відповідь залишається, доки не зміниться вікно
+It stays until you say “that's enough”
+= Залишиться, доки не скажеш «досить»
 """#
 }

@@ -1270,5 +1270,7 @@ Change Kinetika's text on the screen
 = 画面上の Kinetika の文章を変更
 The answer stays until the window changes
 = ウィンドウが変わるまで回答が残る
+It stays until you say “that's enough”
+= 「もういいよ」と言うまで残します
 """#
 }

@@ -1262,5 +1262,7 @@ Change Kinetika's text on the screen
 = Mainīt Kinetika tekstu ekrānā
 The answer stays until the window changes
 = Atbilde paliek, līdz mainās logs
+It stays until you say “that's enough”
+= Paliek, līdz pateiksi „pietiek“
 """#
 }

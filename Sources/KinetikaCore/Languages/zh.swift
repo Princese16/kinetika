@@ -1270,5 +1270,7 @@ Change Kinetika's text on the screen
 = 更改屏幕上的 Kinetika 文字
 The answer stays until the window changes
 = 回答会保留到窗口切换为止
+It stays until you say “that's enough”
+= 会一直显示，直到你说“够了”
 """#
 }

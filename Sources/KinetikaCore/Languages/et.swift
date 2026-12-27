@@ -1262,5 +1262,7 @@ Change Kinetika's text on the screen
 = Muuda Kinetika teksti ekraanil
 The answer stays until the window changes
 = Vastus jääb, kuni aken vahetub
+It stays until you say “that's enough”
+= See jääb, kuni ütled „aitab“
 """#
 }

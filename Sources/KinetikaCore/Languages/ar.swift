@@ -1270,5 +1270,7 @@ Change Kinetika's text on the screen
 = تغيير نص Kinetika على الشاشة
 The answer stays until the window changes
 = تبقى الإجابة حتى تتغير النافذة
+It stays until you say “that's enough”
+= يبقى حتى تقول «يكفي»
 """#
 }

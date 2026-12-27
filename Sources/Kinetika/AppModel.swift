@@ -37,7 +37,7 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
     var holdingRest = false
     private var restEnd: Task<Void, Never>?
     /// While the mouse is on the answer, it does not disappear.
-    @Published var readingReply = false { didSet { if readingReply != oldValue { scheduleFade() } } }
+    @Published var readingReply = false
     /// The size of Kinetika's text: it stays until asked otherwise.
     @AppStorage("textScale") var textScale = 1.0
     private var lastSize: (at: Date, size: Instant.TextSize)?
@@ -80,7 +80,7 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
         let d = UserDefaults.standard
         if AXIsProcessTrusted(), let v = Self.identity {
             if d.string(forKey: "trustedVersion") != v { d.set(v, forKey: "trustedVersion") }
-            if reply?.text == Trust.advice || reply?.text == ScreenError.noPermission.localizedDescription { reply = kept }
+            if reply?.text == Trust.advice || reply?.text == ScreenError.noPermission.localizedDescription { reply = kept; scheduleFade() }
         } else if d.string(forKey: "trustedVersion") == nil, d.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?.isEmpty ?? true { d.set(Trust.new, forKey: "trustedVersion") }
     }
     @Published var claudeIn = false
@@ -294,13 +294,17 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
         toastEnd = Task { try? await Task.sleep(for: .seconds(s)); if !Task.isCancelled { toast = nil } }
     }
 
-    /// `keep`: an answer. It stays also when another job starts, until the user says "that's all", a new answer takes its place, or the window it was written for changes.
+    /// `keep`: an answer. It stays also when another job starts, until there was time to read it, the user says "that's all", a new answer takes its place, or the window it was written for changes.
     /// Errors and short messages go away by themselves, and the earlier answer comes back after them.
     func say(_ text: String, bad: Bool = false, keep: Bool = false) {
         guard !text.isEmpty else { return }
         readingReply = false
         let r = Reply(text: text, bad: bad, keep: keep, turn: now.turn)
-        if keep, !bad { kept = r; watchText(r) }
+        if keep || pinNext, !bad {
+            last = (r, Date())
+            if pinNext { pinNext = false; pin(r); return }
+            kept = r; watchText(r)
+        }
         reply = r
         scheduleFade()
         if Waymark.isAboutSettings(text) { showWhereSettingsAre() }
@@ -309,6 +313,18 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
     /// The answer that is still valid, even if an error is shown over it for a while.
     private(set) var kept: Reply?
     private var texted: Task<Void, Never>?
+    /// Texts the user asked to keep: they stay in every window until the user says it is enough. New answers appear beside them.
+    @Published private(set) var pinned: [Reply] = []
+    /// The last answer, even if it has already gone.
+    private var last: (reply: Reply, at: Date)?
+    private var pinNext = false
+    private func pin(_ r: Reply) {
+        if !pinned.contains(where: { $0.id == r.id }) { pinned.append(r) }
+        if kept?.id == r.id || reply?.id == r.id { dropText() }
+        toast(L("It stays until you say “that's enough”"), icon: "pin.fill", for: 3)
+    }
+    func unpin(_ id: UUID? = nil) { pinned.removeAll { id == nil || $0.id == id } }
+
     /// Removes only the text, the drawings stay.
     func dropText() { kept = nil; reply = nil; texted?.cancel() }
 
@@ -340,9 +356,23 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
             textScale = min(2.2, max(0.7, k))
             lastSize = (Date(), k == 1 ? .normal : textScale < was ? .smaller : .bigger)
         case .move(let to):
-            guard reply != nil else { return "None of your own text is on the screen now." }
+            guard reply != nil || !pinned.isEmpty else { return "None of your own text is on the screen now." }
             moveText(to)
-        case .hide: dropText()
+        case .hide: if kept == nil, reply == nil { unpin() } else { dropText() }
+        case .release:
+            guard !pinned.isEmpty else { return "No text of yours is being kept." }
+            unpin()
+        case .keep(let next):
+            let recent = kept ?? last.flatMap { Date().timeIntervalSince($0.at) < 900 ? $0.reply : nil }
+            if !next, let r = recent, pinned.contains(where: { $0.id == r.id }) { return nil }
+            guard pinned.count < 4 else { return "Four texts are kept already. Release them first." }
+            if next { ownTouched = false; pinNext = true; return nil }
+            guard let r = recent else { return "There is no text of yours to keep." }
+            pin(r)
+        case .back:
+            guard let l = last, Date().timeIntervalSince(l.at) < 900 else { return "There is no recent text. Say it again in say." }
+            if pinned.contains(where: { $0.id == l.reply.id }) { return "That text is still on the screen." }
+            say(l.reply.text, keep: true)
         }
         return nil
     }
@@ -396,20 +426,28 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
         return nil
     }
 
-    /// The longer the text, the longer it is visible: 6 to 15 s.
-    static func readingTime(_ t: String) -> Double { min(15, max(6, 2 + Double(t.count) * 0.065)) }
-
+    /// The text goes away by itself when there was time to read it: the time is counted by its words.
+    /// It is not counted while the mouse is on the text, while a question covers it, and while teaching step by step.
     private func scheduleFade() {
         fade?.cancel()
-        guard let r = reply, !r.keep, !readingReply else { return }
+        // How to give the permission stays until it is given.
+        guard let r = reply, r.text != Trust.advice, r.text != ScreenError.noPermission.localizedDescription else { return }
         fade = Task {
-            try? await Task.sleep(for: .seconds(Self.readingTime(r.text)))
-            if !Task.isCancelled, reply?.id == r.id { reply = kept }
+            // A second for the text to find its place and be written.
+            var left = OwnText.seconds(r.text) + 1, last = Date()
+            while left > 0 {
+                try? await Task.sleep(for: .milliseconds(200))
+                if Task.isCancelled || reply?.id != r.id { return }
+                let t = Date()
+                if !readingReply, !guiding, question == nil, pending == nil { left -= t.timeIntervalSince(last) }
+                last = t
+            }
+            if kept?.id == r.id { dropText() } else { reply = kept; if kept != nil { scheduleFade() } }
         }
     }
 
     /// Removes the answer and the drawings.
-    func tidy() { dropText(); ink.clear() }
+    func tidy(all: Bool = true) { dropText(); ink.clear(); if all { unpin() } }
 
     func resize(_ s: Instant.TextSize) {
         lastSize = (Date(), s)
@@ -987,7 +1025,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         if let l = lastScroll, !busy, Date().timeIntervalSince(l.at) < 45, let p = Amount.followUp(text, last: l.pages) { text = Amount.phrase(p) } else if !busy { lastScroll = nil }
         // While teaching, "done" means "I pressed it".
         if yourTurn, ["done", "i m done", "that s it"].contains(Text.words(said).joined(separator: " ")) { touched = (.distantPast, false); return }
-        if busy, Instant.quits(said) { tidy(); stop(L("Stopped")); return }
+        if busy, Instant.quits(said) { tidy(all: false); stop(L("Stopped")); return }
         switch Instant.parse(text, apps: catalog.names, isBrowser: inBrowser, browser: catalog.browser) {
         case .pause?: pause(); if !busy { releaseKeyboard() }; return
         case .goOn? where paused: goOnWorking(); return
@@ -996,7 +1034,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         case .stop?: if busy { stop(L("Stopped")) } else if recorder.active { stopRecording() } else if hidden != nil { stopHidden() } else { tidy() }; return
         case .recordOff?: if recorder.active { stopRecording() } else { toast(L("Not recording now")) }; if !busy { releaseKeyboard() }; return
         // When Kinetika has no text on the screen, "make the text bigger" can mean the page or a document: the model understands that.
-        case .text(let s)? where reply != nil || Instant.ownsText(text): resize(s); if !busy { releaseKeyboard() }; return
+        case .text(let s)? where reply != nil || !pinned.isEmpty || Instant.ownsText(text): resize(s); if !busy { releaseKeyboard() }; return
         case .listenOff?: turnOff(); return
         case .language(let l)?:
             language = l
@@ -1005,7 +1043,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
             return
         // The pointer steps aside at once, even while working.
         case .aside(let to)?: Task { await pointer.aside(to) }; if !busy { releaseKeyboard() }; return
-        case .tidy?: tidy(); if !busy { releaseKeyboard() }; return
+        case .tidy?: tidy(all: !Instant.onlyThanks(text)); if !busy { releaseKeyboard() }; return
         default: break
         }
         if busy, paused {
@@ -1028,8 +1066,8 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
             if !more { toast(L("Okay, adding that"), for: 1.6) }
             return
         }
-        if reply?.bad == true { reply = kept }
-        ownTouched = false
+        if reply?.bad == true { reply = kept; scheduleFade() }
+        ownTouched = false; pinNext = false
         releaseKeyboard()
         toast = nil
         running = text
@@ -1122,7 +1160,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
             return waited
         }
         engine.drawn = { @MainActor in self.ink.drawn }
-        engine.ownText = { @MainActor in self.kept.map { OwnText.line($0.text, scale: self.textScale) } ?? "" }
+        engine.ownText = { @MainActor in OwnText.line(self.kept?.text ?? "", scale: self.textScale, kept: self.pinned.map(\.text)) }
         engine.feeds = { s in FeedBook.shared.brief(front: s.appName, url: s.url) }
         engine.readback = { q in FeedBook.shared.read(q) }
         engine.inbox = { @MainActor in
@@ -1710,7 +1748,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         let name = L("The answer stays until the window changes"), c = NSWorkspace.OpenConfiguration()
         c.activates = true; c.createsNewApplicationInstance = true; c.arguments = ["--pages"]
         guard let a = try? await NSWorkspace.shared.openApplication(at: url, configuration: c) else { return CheckResult(name: name, ok: false, detail: "There is no window.") }
-        defer { a.terminate(); dropText() }
+        defer { a.terminate(); dropText(); unpin(); toast = nil }
         func nap(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
         func gone(_ s: Double) async -> Double? { let t = Date(); while Date().timeIntervalSince(t) < s { if kept == nil { return Date().timeIntervalSince(t) }; await nap(0.05) }; return nil }
         var page = ""
@@ -1733,9 +1771,22 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         c.arguments = []
         let b = try? await NSWorkspace.shared.openApplication(at: url, configuration: c)
         let window = await gone(5)
-        b?.terminate()
+        b?.terminate(); await nap(0.5)
+        // A short text goes away by itself after 5 s and a second for appearing.
+        say("A short text", keep: true)
+        let alone = await gone(9)
+        // A text that was asked to stay is there after a window change and past its time, and a new answer does not take its place.
+        say("A kept text", keep: true); await nap(0.4)
+        _ = change(.keep(next: false))
+        let held = pinned.count == 1 && kept == nil
+        a.activate(); await nap(1)
+        say("A new answer", keep: true); await nap(6.8)
+        let stayed = pinned.map(\.text) == ["A kept text"] && kept == nil
+        submit("thanks"); let thanks = pinned.count == 1
+        submit("that's enough"); let enough = pinned.isEmpty
+        let keeps = held && stayed && thanks && enough
         func secs(_ t: Double?) -> String { t.map { String(format: "%.1f s", $0) } ?? "NO" }
-        return CheckResult(name: name, ok: still && after && tab != nil && second && window != nil, detail: "stays \(still), after another job and an error \(after), leaves with the page \(secs(tab)), is back \(second), leaves with the window \(secs(window))")
+        return CheckResult(name: name, ok: still && after && tab != nil && second && window != nil && keeps && alone.map { $0 > 5 && $0 < 7.5 } == true, detail: "stays \(still), after another job and an error \(after), leaves with the page \(secs(tab)), is back \(second), leaves with the window \(secs(window)), by itself after \(secs(alone)), asked to stay \(held), stayed \(stayed), after thanks \(thanks), gone after enough \(enough)")
     }
 
     func runChecks() {

@@ -1262,5 +1262,7 @@ Change Kinetika's text on the screen
 = A Kinetika szövegének módosítása a képernyőn
 The answer stays until the window changes
 = A válasz marad, amíg az ablak meg nem változik
+It stays until you say “that's enough”
+= Itt marad, amíg azt nem mondod: „elég”
 """#
 }

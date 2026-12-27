@@ -1262,5 +1262,7 @@ Change Kinetika's text on the screen
 = Cambia il testo di Kinetika sullo schermo
 The answer stays until the window changes
 = La risposta resta finché non cambia la finestra
+It stays until you say “that's enough”
+= Resta finché non dici «basta»
 """#
 }

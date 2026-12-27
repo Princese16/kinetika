@@ -1270,5 +1270,7 @@ Change Kinetika's text on the screen
 = 화면의 Kinetika 글 바꾸기
 The answer stays until the window changes
 = 창이 바뀔 때까지 답변이 남음
+It stays until you say “that's enough”
+= “그만”이라고 말할 때까지 남아 있어요
 """#
 }

@@ -126,6 +126,33 @@ private let trial = ProcessInfo.processInfo.environment["KINETIKA_TRIAL"].flatMa
         }
     }
 
+    /// Whether a wish to keep a text is understood, and when it is enough.
+    @Test func keepsTheText() async {
+        let page = ScreenState(appName: "Notes", bundleID: "com.apple.Notes", windowTitle: "Trip", elements: [.init(id: 1, kind: .button, label: "New note"), .init(id: 2, kind: .field, label: "Note text", value: "Train at 9", multiline: true)])
+        let answer = "Cloudy tomorrow, about 4 degrees, and it may rain in the afternoon. Take an umbrella."
+        let fresh = OwnText.line(answer, scale: 1), held = OwnText.line("", scale: 1, kept: ["Shopping: milk, bread, butter."])
+        // "-": no wish about keeping, so the kept text is left alone.
+        let asked: [(String, String, String)] = [("keep that there until I tell you", "keep(next: false)", fresh), ("das brauche ich gleich noch in einem anderen Fenster, es soll nicht verschwinden", "keep(next: false)", fresh), ("it was gone too fast, I didn't get to read it", "back", ""), ("write me three things to pack for rain and let the list stay on the screen while I work", "keep(next: true)", fresh), ("これ、しばらく出しておいて", "keep(next: false)", fresh),
+                                                 ("all bought, I don't need that list any more", "release", held), ("merci, c'est bon, tu peux enlever la liste", "release", held), ("thanks, that helps a lot", "-", held), ("roughly how much is a litre of milk?", "-", held)]
+        await withTaskGroup(of: String.self) { g in
+            for (q, want, own) in asked { g.addTask {
+                let s = FakeScreen([page]), r = planner(), t = Date()
+                final class Got: @unchecked Sendable { var all: [String] = [] }
+                let got = Got()
+                var e = Engine(screen: s, decider: nil, planner: r, apps: ["Notes", "Safari"], browsers: ["com.apple.Safari"], now: { "2026-01-05 15:30" }, approve: { _ in true }, report: { _ in })
+                e.caution = .vital; e.ownText = { own }; e.manage = { a in got.all.append("\(a)".replacingOccurrences(of: "KinetikaCore.", with: "")); return nil }
+                e.earlier = ["\"what's the weather tomorrow\" → you answered: " + answer]
+                var o: Outcome?, trouble = ""
+                do { o = try await e.run(q) } catch { trouble = " \(error)" }
+                await r.claude?.shutdown(); await r.codex?.shutdown()
+                let said = !(o?.message ?? "").isEmpty
+                let ok = o != nil && s.done.isEmpty && (want == "-" ? got.all.isEmpty : got.all.count == 1 && got.all[0].contains(want) && (!want.contains("true") || said))
+                return "TRIAL \(ok ? "OK  " : "MISS") “\(q)” \(String(format: "%.1f s", Date().timeIntervalSince(t))) \(got.all) \(s.done) “\(o?.message ?? "error")”" + trouble
+            } }
+            for await x in g { print(x) }
+        }
+    }
+
     /// An invented talk of about twenty minutes: the words that are asked for are mostly not the ones that are said.
     static let talk: Transcript = {
         let filler = ["and we spent a long time in the workshop that spring", "you can see the drawings on the wall behind me", "my sister made most of these photos", "so we wrote everything down in one notebook", "the weather was not really on our side", "people kept asking us what we were building", "we tried three kinds of wood before that"]

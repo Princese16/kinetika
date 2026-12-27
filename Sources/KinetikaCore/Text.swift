@@ -12,6 +12,22 @@ public enum Text {
         fold(s).split { !($0.isLetter || $0.isNumber) }.map(String.init)
     }
 
+    /// How many words there are to read. Chinese, Japanese and Thai put no spaces between words, so there the system finds them.
+    static func count(_ s: String) -> Int {
+        s.split(whereSeparator: \.isWhitespace).reduce(0) { sum, part in
+            guard part.contains(where: { $0.isLetter || $0.isNumber }) else { return sum }
+            guard part.unicodeScalars.contains(where: isUnspaced) else { return sum + 1 }
+            var n = 0
+            let t = String(part)
+            t.enumerateSubstrings(in: t.startIndex..., options: [.byWords, .substringNotRequired]) { _, _, _, _ in n += 1 }
+            return sum + max(1, n)
+        }
+    }
+    /// Thai, Lao, Burmese, Khmer, Chinese and Japanese. Korean has spaces.
+    private static func isUnspaced(_ u: Unicode.Scalar) -> Bool {
+        [0x0E00...0x0EFF, 0x1000...0x109F, 0x1780...0x17FF, 0x3040...0x30FF, 0x3400...0x9FFF, 0xF900...0xFAFF, 0x20000...0x3FFFF].contains { $0.contains(Int(u.value)) }
+    }
+
     /// Chinese, Japanese or Korean writing.
     static func isGlued(_ w: String) -> Bool { w.unicodeScalars.contains { $0.value >= 0x2E80 && $0.value < 0xFB00 || $0.value >= 0x1100 && $0.value < 0x1200 } }
     /// About how many words: a Chinese or Japanese sentence without spaces is one "word", so two characters count as a word.
