@@ -326,6 +326,7 @@ public struct Engine: Sendable {
                 }
             }
             guard let act, !Risk.isForbidden(bundleID: state.bundleID) else { return await fail() }
+            if !act.isOverlay { await screen.mark() }
             switch try await execute(act, state: state, request: request, origin: .planner, risky: false) {
             case .ok:
                 did.append(act.describe(on: state))
@@ -363,6 +364,8 @@ public struct Engine: Sendable {
     // MARK: One action
 
     func single(_ a: Action, state: ScreenState, request: String, origin: Risk.Origin) async throws -> Outcome {
+        // Without this there would be nothing to compare with after the click, and the wait would be longer.
+        switch a { case .click, .press: await screen.mark(); default: break }
         switch try await execute(a, state: state, request: request, origin: origin, risky: false) {
         case .ok:
             if case .click = a {
@@ -556,6 +559,7 @@ public struct Engine: Sendable {
     }
 
     private func single(_ a: Action, state: ScreenState, request: String, risky: Bool) async throws -> Outcome {
+        await screen.mark()
         switch try await execute(a, state: state, request: request, origin: .planner, risky: risky, checked: true) {
         case .ok:
             await screen.settle(after: a)
@@ -1076,6 +1080,7 @@ public struct Engine: Sendable {
                 }
                 // Our own table is returned to through its tab: opening the long address again would open another copy.
                 if let desk, case .openURL(let u) = p.action, let t = Self.tab(of: desk, opening: u, in: state) {
+                    await screen.mark()
                     switch try await execute(.click(t), state: state, request: request, origin: .planner, risky: false) {
                     case .ok: history.append("Went back to the open tab of the spreadsheet → ok"); await screen.settle(after: .click(t))
                     default: history.append("The spreadsheet is already open in a tab: click that tab.")

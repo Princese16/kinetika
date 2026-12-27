@@ -85,6 +85,59 @@ public enum Flow {
     /// Adjectives that must still be followed by a thing.
     private static let unfinished = ["best", "good", "cheap", "new", "great", "nice", "small", "used", "wireless"]
 
+    /// Without a continuation the thought hangs in the air after these words: "explain to your…".
+    private static let hanging: Set<String> = ["my", "your", "our", "their", "his", "her", "its", "very", "that", "these", "those", "every", "each", "because", "if", "when", "from", "into", "onto", "about", "between", "under", "some", "any", "not", "please", "than", "as", "so", "more", "most",
+                                               "are", "was", "were", "do", "does", "did", "can", "could", "will", "would", "should", "i", "you", "he", "she", "we", "they", "how", "what", "where", "why", "who", "whose", "two", "three", "four", "five", "six", "ten"]
+    /// More adjectives after which a thing must come: "open the latest…".
+    private static let expecting: Set<String> = ["first", "second", "third", "last", "next", "latest", "previous", "other", "same", "big", "bigger", "biggest", "large", "old", "red", "blue", "green", "black", "white", "short", "long", "whole", "fast", "fastest"]
+    /// "I want to watch…": besides the commands.
+    private static let wishes: Set<String> = ["see", "watch", "get", "know", "have", "do", "use", "learn", "listen", "start", "try", "hear", "book", "put", "explain"]
+
+    /// Whether the words themselves show that the sentence is whole: then there is no long wait for silence.
+    /// `clear`: a simple command that Kinetika understands by itself. A mistake costs nothing there: the next words join the same job.
+    /// In a language without its list of endings nothing is ever "finished", and the usual wait stays.
+    public static func finished(_ s: String, clear: Bool = false) -> Bool {
+        let own = Endings.now, w = words(s)
+        guard own != nil || Lang.now == .en else { return false }
+        guard let l = w.last, let f = w.first, w.count <= 12, !s.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix(","), !s.hasSuffix("…") else { return false }
+        let has = { (l: Words.List?) in l.map { l in w.contains { l.contains($0.folded) } } == true }
+        // "Mach das Licht…" waits for its "aus", and that same "aus" is no longer the beginning of something.
+        let split = has(own?.split)
+        if split, own?.parts.contains(l.folded) != true { return false }
+        if !split, open.contains(l.folded) || links.contains(l.folded) || hanging.contains(l.folded) || own?.open.contains(l.folded) == true { return false }
+        // "Send Emma that I'll be late…": the text may go on, and what is sent cannot be taken back. "Send this letter" is clear already.
+        let sends = w.contains { ["send", "reply", "forward"].contains($0.folded) }
+        if sends, w.count > 2, !w.contains(where: { ["it", "this", "that"].contains($0.folded) }) || w.contains(where: { $0.folded == "saying" }) || (w.count > 4 && w.contains { $0.folded == "that" }) { return false }
+        if has(Words.now?.send) { return false }
+        if clear { return true }
+        // "When it opens…", "if there is…": what to do then is still to be said.
+        if ["if", "when", "until", "unless", "once", "after", "before", "while"].contains(f.folded) || own?.first.contains(f.folded) == true { return false }
+        let real = w.map(\.folded).filter { !joiners.contains($0) && !Instant.polite.contains($0) && !["kinetika", "me", "a", "an", "the"].contains($0) && own?.open.contains($0) != true }
+        guard real.count >= 2 || (split && real.count >= 1 && w.count >= 3) else { return false }
+        // In other languages "best…" may begin quite another word: "bestand" is a file.
+        if l.folded.allSatisfy(\.isNumber) || unfinished.contains(where: { own == nil ? l.folded.hasPrefix($0) : l.folded == $0 }) || expecting.contains(l.folded) { return false }
+        let before = w.count >= 2 ? w[w.count - 2] : nil
+        if !split, own?.hangs(l.folded, after: before?.folded) == true { return false }
+        // "Open the mail and write", "try to find": the action has been said, but not what to do it with.
+        if let before, isCommand(l.folded) && (links.contains(before.folded) || before.stops || before.folded == "to") || (before.folded == "to" && wishes.contains(l.folded)) { return false }
+        // "Turn the light…": on or off?
+        if ["turn", "switch"].contains(where: { t in w.contains { $0.folded == t } }), !w.contains(where: { ["on", "off", "up", "down", "to", "into", "back", "around", "over"].contains($0.folded) }) { return false }
+        // While dictating or telling what to write people often stop to think.
+        if let c = real.first(where: { isCommand($0) }), isCommand(c, in: dictation), !isCommand(c, in: final) { return false }
+        return !has(own?.tells)
+    }
+
+    /// Whether the sentence can be ended already. `said`: what this Mac heard, `live`: what Google hears live, `quiet`: for how many quarters of a second it has been quiet.
+    /// After the first quarter only if both hear the same finished sentence; after the second it is enough that it looks finished. Otherwise it waits for three, as always.
+    public static func ends(_ said: String, live: String, quiet: Int, clear: (String) -> Bool = { _ in false }) -> Bool {
+        guard quiet > 0, finished(said, clear: clear(said)) else { return false }
+        let ours = words(said).count, theirs = words(live).count
+        // Google's text comes a little later: a shorter one means nothing yet.
+        guard theirs >= ours else { return quiet >= 2 }
+        guard finished(live, clear: clear(live)) else { return false }
+        return quiet >= 2 || theirs >= 3
+    }
+
     /// How many of the words said are enough to begin although the sentence goes on. nil: still too early.
     /// `paused`: there was a pause after the last word, so it has certainly been said whole.
     public static func opening(_ s: String, paused: Bool) -> String? {

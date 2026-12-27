@@ -240,6 +240,43 @@ public enum SelfTest {
         return out
     }
 
+    /// How long it waits after a click in the test window, and whether the screen it goes on with is already the new one.
+    public static func pace(app url: URL, catalog: AppCatalog) async -> [CheckResult] {
+        let c = NSWorkspace.OpenConfiguration()
+        c.activates = true
+        c.createsNewApplicationInstance = true
+        c.arguments = ["--pace"]
+        guard let app = try? await NSWorkspace.shared.openApplication(at: url, configuration: c) else { return [CheckResult(name: "Test window", ok: false, detail: "Could not open it.")] }
+        defer { app.terminate() }
+        for _ in 0..<40 { if NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier, AXScreen.window(app.processIdentifier) != nil { break }; try? await Task.sleep(for: .milliseconds(100)) }
+        let screen = AXScreen(catalog: catalog)
+        var out: [CheckResult] = []
+        func press(_ name: String, sees want: String) async -> (Double, Bool)? {
+            guard let s = try? await screen.snapshot(), let b = s.elements.first(where: { $0.kind == .button && $0.label == name }) else { return nil }
+            await screen.mark()
+            guard await screen.perform(.click(b.id), on: s) == .done else { return nil }
+            let t = Date()
+            await screen.settle(after: .click(b.id))
+            let took = Date().timeIntervalSince(t)
+            return (took, (try? await screen.snapshot())?.elements.contains { $0.label == want } == true)
+        }
+        func add(_ name: String, _ r: [(Double, Bool)?], _ n: Int) {
+            let t = r.compactMap { $0?.0 }.sorted(), good = r.count { $0?.1 == true }
+            out.append(CheckResult(name: name, ok: good == n, detail: "waits \(t.isEmpty ? -1 : Int(t[t.count / 2] * 1000)) ms (\(t.map { "\(Int($0 * 1000))" }.joined(separator: " "))), new screen seen \(good)/\(n)"))
+        }
+        var text: [(Double, Bool)?] = [], sheet: [(Double, Bool)?] = []
+        for n in 0..<9 { text.append(await press("New letter", sees: "Drafts: \(n + 1)")) }
+        for _ in 0..<9 {
+            sheet.append(await press("Show list", sees: "The list is open"))
+            _ = await press("Close list", sees: "")
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        await screen.rest()
+        add("After a click that changes a line", text, 9)
+        add("After a click that opens a sheet", sheet, 9)
+        return out
+    }
+
     /// A quick check: correcting text and the settings window (a few seconds).
     public static func settings(app url: URL, catalog: AppCatalog) async -> [CheckResult] {
         let c = NSWorkspace.OpenConfiguration()

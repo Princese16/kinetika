@@ -115,9 +115,10 @@ public actor AXScreen: Screen {
     // MARK: Changes
 
     private let watch = ScreenWatch()
-    public func mark() async { await watch.mark() }
+    private let news = AppNews.shared
+    public func mark() async { news.mark(); await watch.mark() }
     public func change() async -> Change? { await watch.change() }
-    public func rest() async { await watch.rest() }
+    public func rest() async { news.rest(); await watch.rest() }
     public func peek() async -> ScreenState? {
         guard let s = try? read().state, !Risk.isForbidden(bundleID: s.bundleID), s.elements.count >= 4 else { return nil }
         return s
@@ -722,15 +723,17 @@ public actor AXScreen: Screen {
         // Wakes up when the window changes and settles. If nothing happens in 0.6 s, it does not wait longer.
         switch action {
         case .click, .tap, .press, .closeTabs, .openApp, .mouse, .drag, .slide, .attach:
-            var calm = 0
+            var moved = Date()
             let patience = if case .openApp = action { most } else { 0.6 }
             while passed() < most, !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(50))
+                try? await Task.sleep(for: .milliseconds(30))
                 guard let (change, moving) = await watch.step() else { break }
-                calm = moving ? 0 : calm + 1
-                if change == .none { if passed() > patience { return }; continue }
-                // A small change may be only the colour of a button: the real one is still coming.
-                guard calm >= 2, change == .big || passed() > 0.35 else { continue }
+                if moving { moved = Date() }
+                switch Calm.judge(passed: passed(), change: change, still: Date().timeIntervalSince(moved), news: news.news, patience: patience) {
+                case .giveUp: return
+                case .wait: continue
+                case .go: break
+                }
                 let r = try? read()
                 if r?.web.flatMap({ AX.bool($0, "AXLoaded") }) == false, passed() < 2 { continue }
                 if r?.state.elements.isEmpty ?? true, Self.isWebApp(r?.state.bundleID ?? "") { continue }

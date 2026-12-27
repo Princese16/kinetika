@@ -30,6 +30,17 @@ import SwiftUI
             }
             app.run(); return
         }
+        // `--check-pace FILE`: only how long it waits after a click, in its own test window.
+        if let i = CommandLine.arguments.firstIndex(of: "--check-pace"), CommandLine.arguments.count > i + 1, let u = Bundle.main.url(forResource: "TestWindow", withExtension: "app") {
+            let o = CommandLine.arguments[i + 1]
+            app.setActivationPolicy(.accessory)
+            Task { @MainActor in
+                let r = await SelfTest.pace(app: u, catalog: AppCatalog())
+                try? (r.map { "\($0.ok ? "OK" : "ERROR") \($0.name): \($0.detail)" } + ["done"]).joined(separator: "\n").write(toFile: o, atomically: true, encoding: .utf8)
+                exit(0)
+            }
+            app.run(); return
+        }
         // `--check-contour FOLDER [PHOTO]`: only the contour check, without keys, settings or a model.
         if let i = CommandLine.arguments.firstIndex(of: "--check-contour"), CommandLine.arguments.count > i + 1, let u = Bundle.main.url(forResource: "TestWindow", withExtension: "app") {
             let o = CommandLine.arguments[i + 1], p = CommandLine.arguments.count > i + 2 ? CommandLine.arguments[i + 2] : SelfTest.photoPath

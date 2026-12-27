@@ -27,6 +27,21 @@ final class SlowPlanner: Planner, @unchecked Sendable {
         Engine(screen: s, decider: nil, planner: p, apps: [], approve: { log.asked.append($0); return yes }, report: { _ in })
     }
 
+    @Test func actionsMayComeFirst() throws {
+        // The new order: actions first, empty fields left out.
+        let raw = #"{"actions":[{"do":"click","id":5},{"do":"type","id":2,"text":"Hello"}],"title":"Letter","done":true}"#
+        #expect(PlannerWire.partial(#"{"actions":[{"do":"click","id":5}"#)?.actions.map(\.action) == [.click(5)])
+        #expect(PlannerWire.partial(#"{"actions":[{"do":"click","id":5"#) == nil)
+        #expect(PlannerWire.partial(#"{"look":true,"actions":[{"do":"click","id":5}"#) == nil)
+        let r = try PlannerWire.parse(raw)
+        // The kind of the element instead of "click" means the same; with text it is not clear what was meant.
+        #expect(try PlannerWire.parse(#"{"actions":[{"do":"row","id":2}],"done":true}"#).actions.map(\.action) == [.click(2)])
+        #expect(PlannerWire.action(["do": "row", "id": 2, "text": "Hello"]) == nil && PlannerWire.action(["do": "row"]) == nil)
+        #expect(r.done && !r.hard && !r.look && r.say.isEmpty && r.title == "Letter" && PlannerWire.partial(raw)?.actions == r.actions)
+        // A whole answer without "done" will not do.
+        #expect(throws: PlannerError.self) { try PlannerWire.parse(#"{"actions":[{"do":"click","id":5}]}"#) }
+    }
+
     @Test func readsOnlyFinishedActions() {
         let whole = head + a + "," + b + "]}"
         #expect(PlannerWire.partial(head) == nil)

@@ -63,6 +63,14 @@ public enum PlannerWire {
         ],
     ]
 
+    /// Actions are written first and without empty fields: they are begun as soon as they are written, and the answer is much shorter.
+    static let form = """
+    Reply with ONE JSON object and nothing else, the keys in this order:
+    {"actions":[{"do":string,"id":integer,"text":string,"at":[integer],"risky":true}],"title":string,"done":boolean,"say":string}
+    Decide first, then write: the app carries out each action the moment you have written it. "actions" (possibly []) and "done" are always there. Leave out everything else that would be null, false or empty: where these instructions say null or false, do not write the key. "hard":true or "look":true, when needed, goes before "actions", which is then [].
+    Before you write "say", ask yourself whether these words were spoken to you at all. People tell each other about their day with the microphone on: that gets exactly {"actions":[],"done":true} and no reply, not even a friendly one.
+    """
+
     static let riskAll = "sends, publishes, deletes, buys, pays, signs in, accepts terms, shares or changes settings"
     static let riskVital = "itself irreversibly sends or publishes something, deletes something, places an order, buys, pays or transfers money. Opening, reading, navigating, drafting, signing in, searching and ordinary settings are risky=false"
 
@@ -102,8 +110,7 @@ public enum PlannerWire {
     - "fix the letter/text" means: correct spelling, grammar, missing accents and special letters (é, ü, ñ, ç) and punctuation in the text on screen, and keep its meaning, tone, language, names, line breaks and signature. Read the text carefully, then use replace on that field. If a text really has no mistakes, say so. Rewrite the style only if asked.
     - When asked to write something, write a natural, complete text as the user would, in the right language. Do not invent facts.
 
-    Reply with ONE JSON object and nothing else:
-    {"say": string, "done": boolean, "hard": boolean, "look": boolean, "actions": [{"do": string, "id": integer|null, "text": string|null, "at": [integer]|null, "risky": boolean}], "title": string|null}
+    \(form)
 
     Actions:
     - click: id = element number. If the button is not in the list but you see it in the picture: id=null, at = [left, top, right, bottom] of the button in thousandths (0-1000) of the picture, text = what it is, in a few words (its caption, or for example "VPN power button").
@@ -326,9 +333,10 @@ public enum PlannerWire {
             .replacingOccurrences(of: "<", with: "‹").replacingOccurrences(of: ">", with: "›") + "\""
     }
 
-    public static func parse(_ raw: String) throws -> PlannerReply {
+    /// `whole`: the answer is finished. While it is still being written, "done" may not have been said yet.
+    public static func parse(_ raw: String, whole: Bool = true) throws -> PlannerReply {
         guard let json = firstObject(raw), let d = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
-              let done = d["done"] as? Bool else { throw PlannerError.unreadable(raw) }
+              let done = d["done"] as? Bool ?? (whole ? nil : false) else { throw PlannerError.unreadable(raw) }
         let rows = d["actions"] as? [[String: Any]] ?? []
         guard d["actions"] == nil || d["actions"] is NSNull || d["actions"] is [[String: Any]] else { throw PlannerError.unreadable(raw) }
         var actions: [PlannedAction] = [], real = 0, fault: String?
@@ -375,7 +383,7 @@ public enum PlannerWire {
     /// If at least one written action cannot be understood, reading stops: the whole answer will decide.
     public static func partial(_ raw: String) -> PlannerReply? {
         guard let start = raw.firstIndex(of: "{"), let key = raw.range(of: #""actions"\s*:\s*\["#, options: .regularExpression, range: start..<raw.endIndex),
-              let head = try? parse(String(raw[start..<key.lowerBound]) + "\"actions\":[]}"), !head.hard, !head.look else { return nil }
+              let head = try? parse(String(raw[start..<key.lowerBound]) + "\"actions\":[]}", whole: false), !head.hard, !head.look else { return nil }
         var out = head, i = key.upperBound, begin: String.Index?, depth = 0, quoted = false, escaped = false, real = 0
         scan: while i < raw.endIndex {
             let c = raw[i]
@@ -424,6 +432,8 @@ public enum PlannerWire {
         let id = (r["id"] as? NSNumber)?.intValue ?? (r["id"] as? String).flatMap(Int.init)
         let text = r["text"] as? String ?? (r["text"] as? NSNumber)?.stringValue
         switch r["do"] as? String {
+        // Small models sometimes write what is pressed instead of "click": {"do":"row","id":2}.
+        case "button", "link", "checkbox", "radio", "tab", "menu", "menuItem", "row": return text == nil ? id.map(Action.click) : nil
         case "click": return id.map(Action.click) ?? box(r).map { .tap($0, Text.clip(Text.collapse(text ?? ""), 80)) }
         case "double", "right": return (id.map(Aim.element) ?? box(r).map { .place($0, Text.clip(Text.collapse(text ?? ""), 80)) }).map { .mouse(Press(rawValue: r["do"] as! String)!, $0) }
         case "drag":

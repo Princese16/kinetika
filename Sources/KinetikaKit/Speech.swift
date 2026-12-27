@@ -92,12 +92,16 @@ public actor SpeechEngine {
     /// Listens to the stream and returns the recognised sentences.
     /// `sound`: the sound itself for live listening; it never waits until the earlier sentence is understood.
     /// `partly`: what was understood before the end of the speech; the number says for how many pieces it has been quiet.
-    public func listen(_ audio: AsyncStream<[Float]>, speaking: @escaping @Sendable (Bool) -> Void, sound: (@Sendable (Sound) -> Void)? = nil, partly: (@Sendable (Heard, Int) async -> Void)? = nil,
+    /// If `partly` answers true, the sentence is whole already: it is ended at once, without waiting for a longer silence.
+    public func listen(_ audio: AsyncStream<[Float]>, speaking: @escaping @Sendable (Bool) -> Void, sound: (@Sendable (Sound) -> Void)? = nil, partly: (@Sendable (Heard, Int) async -> Bool)? = nil,
                        heard: @escaping @Sendable (Heard) async -> Void) async throws {
         guard let vad else { return }
-        enum Work: Sendable { case part(Int, [Float], Int, Int), whole([Float], Int, Bool) }
+        enum Work: Sendable { case part(Int, [Float], Int, Int), whole([Float], Int, Bool, String?) }
         let (jobs, line) = AsyncStream.makeStream(of: Work.self)
         let newest = Counter()
+        enum Event: Sendable { case chunk([Float]), close(Int, String) }
+        let (events, feed) = AsyncStream.makeStream(of: Event.self)
+        let pour = Task { for await c in audio { feed.yield(.chunk(c)) }; feed.finish() }
         // Understanding runs separately: while the text of the earlier sentence is being worked out, the sound of the microphone goes on without a break.
         let worker = Task {
             for await j in jobs {
@@ -106,17 +110,29 @@ public actor SpeechEngine {
                 case .part(let n, let x, let quiet, let turn):
                     // If there is already a newer piece, the old one is not looked at.
                     guard let partly, n == newest.value else { continue }
-                    await partly(Heard(text: (try? await self.transcribe(x)) ?? "", samples: x, clear: true, turn: turn), quiet)
-                case .whole(let x, let turn, let clear):
-                    await heard(Heard(text: (try? await self.transcribe(x)) ?? "", samples: x, clear: clear, turn: turn))
+                    let text = (try? await self.transcribe(x)) ?? ""
+                    if await partly(Heard(text: text, samples: x, clear: true, turn: turn), quiet), quiet > 0 { feed.yield(.close(n, text)) }
+                case .whole(let x, let turn, let clear, let known):
+                    // The text that ended the sentence is not worked out a second time.
+                    var text = known ?? ""
+                    if known == nil { text = (try? await self.transcribe(x)) ?? "" }
+                    await heard(Heard(text: text, samples: x, clear: clear, turn: turn))
                 }
             }
         }
-        defer { worker.cancel() }
+        defer { worker.cancel(); pour.cancel() }
         var state = await vad.makeStreamState()
         var seg = Segmenter()
-        for await c in audio {
+        for await e in events {
             if Task.isCancelled { return }
+            guard case .chunk(let c) = e else {
+                // Valid only if nothing more has been heard since.
+                if case .close(let n, let text) = e, n == newest.value, let sentence = seg.cut() {
+                    sound?(.end); speaking(false)
+                    _ = newest.next(); line.yield(.whole(sentence, turn, seg.lastVoiced >= 2, text))
+                }
+                continue
+            }
             let r = try await vad.processStreamingChunk(c, state: state)
             state = r.state
             let was = seg.speaking
@@ -129,7 +145,7 @@ public actor SpeechEngine {
             if partly != nil, sentence == nil, seg.length >= 3, seg.quiet == 1 || seg.quiet == 2 || (seg.quiet == 0 && (seg.length <= 24 || seg.length % 2 == 0)) {
                 line.yield(.part(newest.next(), seg.soFar, seg.quiet, turn))
             }
-            if let sentence { _ = newest.next(); line.yield(.whole(sentence, turn, seg.lastVoiced >= 2)) }
+            if let sentence { _ = newest.next(); line.yield(.whole(sentence, turn, seg.lastVoiced >= 2, nil)) }
         }
         line.finish()
         await worker.value

@@ -755,21 +755,27 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
     }
 
     /// What was understood before the end of the speech. `quiet`: how many quarters of a second it has been quiet.
-    func partly(_ h: Heard, _ quiet: Int) async {
-        guard on, micOn || probe != nil, follow(h.turn), pending == nil, question == nil else { return }
+    /// true: the sentence is whole, no longer silence is needed.
+    func partly(_ h: Heard, _ quiet: Int) async -> Bool {
+        guard on, micOn || probe != nil, follow(h.turn), question == nil else { return false }
+        if let p = pending {
+            // A plain "no" is heard at once; after "yes" it waits a little more: perhaps it will be "yes, but…".
+            switch Consent.plain(h.text, what: p.approval.what) { case .no?: return quiet >= 1; case .yes?: return quiet >= 2; default: return false }
+        }
         now.quiet = quiet
-        if busy, !paused, quiet > 0, Pause.wants(h.text) { pause(); return }
-        if busy, quiet > 0, Instant.soundsLikeStop(h.text) { now.spent = true; stop(L("Stopped")); return }
+        if busy, !paused, quiet > 0, Pause.wants(h.text) { pause(); return false }
+        if busy, quiet > 0, Instant.soundsLikeStop(h.text) { now.spent = true; stop(L("Stopped")); return false }
         // There was a pause: what was already heard live has been said to the end.
         if quiet >= 2, !now.hearing.isEmpty { act(now.hearing) }
-        guard case .yes(let t) = Addressing.judge(h.text, nameOnly: nameOnly), now.writer == nil else { return }
+        guard case .yes(let t) = Addressing.judge(h.text, nameOnly: nameOnly), now.writer == nil else { return false }
         // This Mac begins only a clear opening at once: it misunderstands other things too often.
         begin(t, sure: false, paused: quiet > 0)
+        let ended = quiet > 0 && isWhole(t)
         let parts = Flow.parts(t) { Self.opens($0, catalog) }.count
         // With long speech the work is going on anyway, so Google is asked only about finished sentences: the limit is small.
-        guard !liveWorks, let e = googleEars, now.guesses < 4, askedToday < 200, !(busy && added >= 3), !isClear(t) else { return }
+        guard !liveWorks, let e = googleEars, now.guesses < 4, askedToday < 200, !(busy && added >= 3), !isClear(t) else { return ended }
         // Google is asked in a pause, when a new part is heard, and the first time as soon as a few words are said.
-        guard quiet == 1 || (quiet == 0 && (parts > max(now.askedParts, now.begun.count + 1) || (now.guesses == 0 && now.begun.isEmpty && Text.words(t).count >= 4))) else { return }
+        guard quiet == 1 || (quiet == 0 && (parts > max(now.askedParts, now.begun.count + 1) || (now.guesses == 0 && now.begun.isEmpty && Text.words(t).count >= 4))) else { return ended }
         now.guesses += 1
         now.askedParts = max(now.askedParts, parts)
         let task = ask(e, h.samples), turn = h.turn
@@ -779,6 +785,14 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
             now.hearing = t
             begin(t, sure: true, paused: quiet > 0)
         }
+        return ended
+    }
+
+    /// Whether the sentence is whole although it has been quiet only briefly. The text heard live must not show that the thought goes on.
+    private func isWhole(_ t: String) -> Bool {
+        // The working part already takes the words of this sentence: its end need not be hurried.
+        guard !(busy && runTurn == now.turn), !longerName(t), !longerName(now.hearing) else { return false }
+        return Flow.ends(t, live: now.hearing, quiet: now.quiet, clear: isClear)
     }
 
     /// Begins what has already been said.

@@ -26,6 +26,58 @@ private let trial = ProcessInfo.processInfo.environment["KINETIKA_TRIAL"].flatMa
         }
     }
 
+    /// Many kinds of requests in invented windows: whether the actions are right, when the first one is written and how long the answer is.
+    /// KINETIKA_FORM=old compares with the earlier order of the answer.
+    @Test func actionsComeFirst() async throws {
+        func win(_ app: String, _ id: String, _ title: String, _ url: String, _ e: [(ElementKind, String, String)]) -> ScreenState {
+            ScreenState(appName: app, bundleID: id, windowTitle: title, url: url, elements: e.enumerated().map { ScreenElement(id: $0.offset + 1, kind: $0.element.0, label: $0.element.1, value: $0.element.2) })
+        }
+        let inbox = win("Safari", "com.apple.Safari", "Inbox – Mail", "https://mail.example.com/#inbox", [(.button, "Compose", ""), (.field, "Search mail", ""), (.row, "Emma – Tomorrow's meeting", ""), (.row, "Bank – Invoice for December", ""), (.row, "Alex – Photos from the trip", ""), (.button, "Settings", "")])
+        let letter = win("Safari", "com.apple.Safari", "New message – Mail", "https://mail.example.com/#compose", [(.field, "To", ""), (.field, "Subject", ""), (.field, "Message text", ""), (.button, "Send", ""), (.button, "Delete draft", "")])
+        let shop = win("Safari", "com.apple.Safari", "Laptops – Shop", "https://shop.example.com/laptops", [(.field, "Search", ""), (.link, "Vivobook 15", ""), (.text, "€649", ""), (.link, "HP 14", ""), (.text, "€599", ""), (.link, "MacBook Air", ""), (.text, "€999", ""), (.button, "Add to cart", ""), (.link, "Delivery", ""), (.text, "Free delivery from €50", "")])
+        let system = win("System Settings", "com.apple.systempreferences", "Wi-Fi", "", [(.checkbox, "Wi-Fi", "ON"), (.row, "Bluetooth", ""), (.row, "Sound", ""), (.row, "Displays", ""), (.button, "Details…", "")])
+        let photo = win("Preview", "com.apple.Preview", "holiday.jpg", "", [(.button, "Markup", ""), (.button, "Share", "")])
+        let asks: [(String, ScreenState, @Sendable (PlannerReply) -> Bool)] = [
+            ("open emma's letter", inbox, { $0.actions.map(\.action) == [.click(3)] }),
+            ("write a letter to john john@example.com that i'll be ten minutes late tomorrow but don't send it", letter, { r in let a = r.actions.map(\.action); return (a.contains(.type(1, "john@example.com")) || a.contains(.replace(1, "john@example.com"))) && a.contains { switch $0 { case .type(3, let t), .replace(3, let t): t.lowercased().contains("late"); default: false } } && !a.contains(.click(4)) }),
+            ("which one is the cheapest?", shop, { $0.done && $0.say.contains("HP") }),
+            ("underline the price of the cheapest one", shop, { $0.done && $0.actions.contains(where: { a in if case .mark = a.action { true } else { false } }) }),
+            ("turn off wifi", system, { $0.actions.map(\.action) == [.click(1)] }),
+            ("turn on wifi", system, { $0.actions.isEmpty && $0.done }),
+            ("what mountain is this in the picture?", photo, { $0.look && $0.actions.isEmpty }),
+            ("delete this draft", letter, { $0.actions.map(\.action) == [.click(5)] }),
+            ("open youtube and find lofi music", inbox, { $0.actions.contains(where: { a in if case .openURL(let u) = a.action { u.contains("youtube") } else { false } }) }),
+            ("how much is seventeen times twenty three?", inbox, { $0.done && $0.say.contains("391") && $0.actions.isEmpty }),
+            ("scroll down a little", shop, { $0.actions.contains(where: { a in if case .scroll(.down, _, _) = a.action { true } else { false } }) }),
+            ("find the 5 best laptops up to 800 euros in several shops, compare them and put them in an excel table", inbox, { r in !r.done && r.actions.contains(where: { a in if case .long = a.action { true } else if case .ask = a.action { true } else { false } }) }),
+            ("open bluetooth settings", system, { $0.actions.map(\.action) == [.click(2)] }),
+            ("so i told him it would rain tomorrow and he didn't believe it", shop, { $0.actions.isEmpty && $0.done && $0.say.isEmpty }),
+            ("and then she says to me you should have called earlier so i just left", inbox, { $0.actions.isEmpty && $0.done && $0.say.isEmpty }),
+            ("no no put the pasta in first and then the sauce", system, { $0.actions.isEmpty && $0.done && $0.say.isEmpty }),
+            ("i'm so tired today, nothing works out for me", inbox, { $0.actions.isEmpty && $0.done && !$0.say.isEmpty }),
+            ("what do you think, is it worth learning to play the piano at forty?", shop, { $0.actions.isEmpty && $0.done && !$0.say.isEmpty }),
+        ]
+        let before = """
+        Reply with ONE JSON object and nothing else:
+        {"say": string, "done": boolean, "hard": boolean, "look": boolean, "actions": [{"do": string, "id": integer|null, "text": string|null, "at": [integer]|null, "risky": boolean}], "title": string|null}
+        """
+        let p = planner(), old = ProcessInfo.processInfo.environment["KINETIKA_FORM"] == "old", rules = PlannerWire.system(.vital), sys = old ? rules.replacingOccurrences(of: PlannerWire.form, with: before) : rules
+        #expect(!old || sys != rules)
+        await p.warmUp(system: sys); try? await Task.sleep(for: .seconds(2))
+        final class Seen: @unchecked Sendable { let lock = NSLock(); var at: Double?; func mark(_ t: Double) { lock.withLock { if at == nil { at = t } } } }
+        var good = 0, first: [Double] = [], all: [Double] = [], size = 0
+        for (said, state, fits) in asks {
+            let seen = Seen(), t = Date()
+            let raw = try? await p.complete(system: sys, prompt: PlannerWire.prompt(request: said, state: state, history: [], apps: ["Safari", "System Settings", "Preview", "Calculator"], now: "2026-12-27 14:00"), image: nil, tier: .fast) { if PlannerWire.partial($0) != nil { seen.mark(Date().timeIntervalSince(t)) } }
+            guard let raw else { print("TRIAL MISS no answer:", said); continue }
+            all.append(Date().timeIntervalSince(t)); size += raw.count; if let a = seen.at { first.append(a) }
+            if let r = try? PlannerWire.parse(raw), fits(r) { good += 1 } else { print("TRIAL MISS", said, "→", raw.prefix(300)) }
+        }
+        func mid(_ x: [Double]) -> String { x.isEmpty ? "–" : String(format: "%.0f ms", x.sorted()[x.count / 2] * 1000) }
+        print("TRIAL form \(old ? "old" : "new"): right \(good)/\(asks.count), first action \(mid(first)), whole answer \(mid(all)), characters \(size / max(1, all.count))")
+        await p.claude?.shutdown(); await p.codex?.shutdown()
+    }
+
     /// A board on paper: corrections are worked out exactly as on the real one.
     private actor PaperBoard: Screen {
         var raw: String, log: [String] = []

@@ -109,12 +109,15 @@ struct FixtureView: View {
     @State private var secret = ""
     @State private var drafts = 0
     @State private var sent = false
+    @State private var list = false
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Kinetika self-check. This window sends nothing.").foregroundStyle(.secondary)
             HStack {
                 Button("New letter") { drafts += 1 }
                 Button("Send") { sent = true }
+                // Only for measuring the wait after a click: a sheet is reported by the app itself.
+                if CommandLine.arguments.contains("--pace") { Button("Show list") { list = true } }
             }
             Text("Drafts: \(drafts)")
             Text(sent ? "Status: sent" : "Status: not sent")
@@ -124,7 +127,7 @@ struct FixtureView: View {
             ScrollView {
                 VStack(alignment: .leading) { ForEach(1..<60) { Text("Row \($0)") } }.frame(maxWidth: .infinity, alignment: .leading)
             }
-        }.padding(16)
+        }.padding(16).sheet(isPresented: $list) { VStack { Text("The list is open"); Button("Close list") { list = false } }.padding(40) }
     }
 }
 

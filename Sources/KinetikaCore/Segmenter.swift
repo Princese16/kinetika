@@ -28,6 +28,15 @@ public struct Segmenter: Sendable {
 
     public mutating func reset() { lead = []; voice = []; silent = 0; voiced = 0; speaking = false }
 
+    /// The sentence is ended early, because the words show that it is whole. Only during silence.
+    public mutating func cut() -> [Float]? {
+        guard speaking, silent > 0 else { return nil }
+        lastVoiced = voiced
+        let out = voiced >= minVoiced ? voice.flatMap { $0 } : nil
+        reset()
+        return out
+    }
+
     /// Returns the whole sentence when it ends.
     public mutating func feed(_ samples: [Float], probability p: Float) -> [Float]? {
         if !speaking {
