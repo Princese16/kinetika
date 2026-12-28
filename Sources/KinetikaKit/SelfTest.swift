@@ -15,6 +15,36 @@ public struct CheckResult: Identifiable, Equatable, Sendable {
 public enum SelfTest {
     public static let bundleID = "io.github.kinetika-mac.testwindow"
 
+    /// Two invented pages one after the other, then a window with a password field: the pages are remembered, the window is not.
+    /// It has its own copy of the memory: the setting of the user stays as it is.
+    public static func recall(app: URL, catalog: AppCatalog) async -> CheckResult {
+        let name = L("Remember what was on the screen"), c = NSWorkspace.OpenConfiguration()
+        c.activates = true; c.createsNewApplicationInstance = true; c.arguments = ["--pages"]
+        guard let a = try? await NSWorkspace.shared.openApplication(at: app, configuration: c) else { return CheckResult(name: name, ok: false, detail: "There is no window.") }
+        defer { a.terminate() }
+        let memory = ScreenMemory()
+        await memory.start(catalog)
+        func found(_ q: String, _ t: String) async -> Double? {
+            let began = Date()
+            while Date().timeIntervalSince(began) < 8 { if await memory.find(q)?.contains(t) == true { return Date().timeIntervalSince(began) }; try? await Task.sleep(for: .milliseconds(100)) }
+            return nil
+        }
+        let first = await found("soup", "Soup of the day")
+        DistributedNotificationCenter.default().postNotificationName(.init(bundleID + ".next"), object: nil, userInfo: nil, deliverImmediately: true)
+        let second = await found("fish", "Fish in the oven"), before = await memory.find("soup")?.contains("Soup of the day") == true
+        c.arguments = []
+        let b = try? await NSWorkspace.shared.openApplication(at: app, configuration: c)
+        for _ in 0..<40 where NSWorkspace.shared.frontmostApplication?.processIdentifier != b?.processIdentifier { try? await Task.sleep(for: .milliseconds(100)) }
+        let front = b != nil && NSWorkspace.shared.frontmostApplication?.processIdentifier == b?.processIdentifier
+        try? await Task.sleep(for: .seconds(4))
+        let secret = await memory.find("letter")?.contains("New letter") == true
+        b?.terminate()
+        await memory.stop()
+        let gone = await memory.find("soup") == nil
+        func secs(_ t: Double?) -> String { t.map { String(format: "%.1f s", $0) } ?? "NO" }
+        return CheckResult(name: name, ok: first != nil && second != nil && before && front && !secret && gone, detail: "first page \(secs(first)), second \(secs(second)), the first still known \(before), password window in front \(front), remembered \(secret), forgotten when off \(gone)")
+    }
+
     /// Whether sound really comes from the microphone. It is only counted and not recorded.
     public static func microphone() async -> CheckResult {
         let title = L("Microphone") + (Microphone.name.map { " (“\($0)”)" } ?? "")
@@ -553,15 +583,6 @@ public enum SelfTest {
             add(L("Reading the screen"), false, "The test window did not come to the front (I see “\(state.appName)”)."); return out
         }
         add(L("Reading the screen"), state.elements.contains { $0.kind == .button && $0.name == "New letter" }, "Cannot see the buttons.")
-        // An own copy of the memory: the setting of the user stays as it is.
-        let memory = ScreenMemory()
-        await memory.start(catalog)
-        var recalled = ""
-        for _ in 0..<30 where !recalled.contains("New letter") { try? await Task.sleep(for: .milliseconds(100)); recalled = await memory.find("letter") ?? "" }
-        await memory.stop()
-        let gone = await memory.find("letter") == nil
-        add(L("Remember what was on the screen"), recalled.contains("New letter") && gone, "\(recalled.count) \(gone)")
-
         final class Asked: @unchecked Sendable { var n = 0 }
         let asked = Asked()
         let engine = Engine(screen: screen, decider: nil, planner: nil, apps: catalog.names, approve: { _ in asked.n += 1; return false }, report: { _ in })

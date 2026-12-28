@@ -1906,6 +1906,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
             checks += await SelfTest.contour(app: url, catalog: catalog, point: { @MainActor c in await self.pointer.show(c) }, draw: { @MainActor d in self.ink.add(d) })
             ink.clear()
             checks.append(await textCheck(url))
+            checks.append(await SelfTest.recall(app: url, catalog: catalog))
             pointer.finish(ok: checks.allSatisfy(\.ok))
             if !micOn, !CommandLine.arguments.contains("--no-microphone") { checks.append(await SelfTest.microphone()) }
             checking = false

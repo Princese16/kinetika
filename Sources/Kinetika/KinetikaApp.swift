@@ -30,6 +30,17 @@ import SwiftUI
             }
             app.run(); return
         }
+        // `--check-recall FILE`: only what is remembered from the screen, in its own test windows.
+        if let i = CommandLine.arguments.firstIndex(of: "--check-recall"), CommandLine.arguments.count > i + 1, let u = Bundle.main.url(forResource: "TestWindow", withExtension: "app") {
+            let o = CommandLine.arguments[i + 1]
+            app.setActivationPolicy(.accessory)
+            Task { @MainActor in
+                let r = await SelfTest.recall(app: u, catalog: AppCatalog())
+                try? "\(r.ok ? "OK" : "ERROR") \(r.name): \(r.detail)\ndone".write(toFile: o, atomically: true, encoding: .utf8)
+                exit(0)
+            }
+            app.run(); return
+        }
         // `--check-pace FILE`: only how long it waits after a click, in its own test window.
         if let i = CommandLine.arguments.firstIndex(of: "--check-pace"), CommandLine.arguments.count > i + 1, let u = Bundle.main.url(forResource: "TestWindow", withExtension: "app") {
             let o = CommandLine.arguments[i + 1]
