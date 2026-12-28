@@ -40,6 +40,22 @@ import Testing
         }
     }
 
+    /// Where there is a number, any lost word may be the one that matters: the time of the day, the side, the month.
+    @Test func wordsNextToNumbersStay() {
+        for (l, a, b) in [(Lang.en, "Work starts at 8 in the morning", "Work starts at 8 in the evening"), (.en, "Flat 5 on the left", "Flat 5 on the right"), (.en, "In the morning the train is at 7", "In the evening the train is at 7"),
+                          (.de, "Arbeit ab 8 Uhr morgens", "Arbeit ab 8 Uhr abends"), (.fr, "Anniversaire le 4 juin", "Anniversaire le 4 juillet"), (.sk, "Narodeniny 4. jún", "Narodeniny 4. júl"), (.lt, "Darbas nuo 8 val. ryto", "Darbas nuo 8 val. vakaro"), (.pl, "Praca od 8 rano", "Praca od 8 wieczorem"),
+                          (.ru, "Работа с 8 утра", "Работа с 8 вечера"), (.ar, "العمل من الساعة 8 صباحا", "العمل من الساعة 8 مساء"), (.ja, "仕事は朝8時から", "仕事は夜8時から"), (.zh, "早上8点上班", "晚上8点上班"), (.ko, "아침 8시에 출근", "저녁 8시에 출근")] {
+            for now in [l, .en] {
+                Lang.now = now
+                for t in [a, b] { #expect(!joins(a, b, t), "\(now) \(a) / \(b) → \(t)") }
+            }
+        }
+        Lang.now = .en
+        // The longer one says everything the shorter one does, but not the other way round.
+        #expect(!joins("Work starts at 8 o'clock at night", "Work starts at 8 o'clock", "Work starts at 8 o'clock") && joins("Work starts at 8 o'clock at night", "Work starts at 8 o'clock", "Work starts at 8 o'clock at night"))
+        #expect(joins("Work starts at 8 in the morning", "Work: 8 in the morning", "Work starts at 8 in the morning") && joins("Anna's birthday is March 4", "Birthday of Anna: 4 March", "Anna's birthday is March 4"))
+    }
+
     /// Two facts that say the same with the one that joins them, and two that contradict each other, in every language.
     static let said: [(Lang, [String], [String])] = [
         (.en, ["Tom is my brother", "My brother Tom lives in Oslo", "Tom is my brother, lives in Oslo"], ["Drinks coffee", "Does not drink coffee"]),

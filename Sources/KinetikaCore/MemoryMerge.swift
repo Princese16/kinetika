@@ -64,8 +64,10 @@ enum MergeGuard {
         for a in was { for b in was where turned(a, b) { return false } }
         // Nothing new.
         guard now.allSatisfy({ w in linking.contains(w) || all.contains { alike(w, $0) } }) else { return false }
-        // Names, times and addresses in full.
+        // Names and addresses in full.
         guard old.flatMap({ details($0, langs) }).allSatisfy({ d in now.contains { same(d, $0, langs) } }) else { return false }
+        // Next to a number every word matters: "8 in the morning", "flat 5 on the left", "4 juin". There each one has to stay just as it was. The numbers themselves are compared above.
+        if all.contains(where: { $0.contains(where: \.isNumber) }), !all.allSatisfy({ w in w.allSatisfy(\.isWholeNumber) || linking.contains(w) || particles.contains(w) || now.contains { w == $0 || w + "s" == $0 || $0 + "s" == w } }) { return false }
         // Without capital letters a name cannot be told from other words, so there nothing at all may be lost.
         return !all.contains(where: isUncased) || all.allSatisfy { w in linking.contains(w) || particles.contains(w) || now.contains { alike(w, $0) } }
     }
@@ -162,7 +164,7 @@ enum MergeGuard {
     /// Small words of the languages where nothing else may be lost.
     private static let particles: Set<String> = Set("的是在了他她它你我也有和就這这那は が を に で と の も へ や よ ね だ す".filter { $0 != " " }.map(String.init) + ["هو", "هي", "هذا", "هذه", "أن", "إن", "그", "그는", "그녀는", "나는", "내", "저는", "제"])
 
-    /// What must not be lost: names, words with a digit and the word after a number, addresses, and what stands in quotation marks.
+    /// What must not be lost: names, addresses, and what stands in quotation marks.
     private static func details(_ s: String, _ langs: Set<Lang>) -> [String] {
         var out: [String] = []
         // At the beginning any word is written with a capital letter. It may be a name, unless it is one of the words that every sentence has.
@@ -171,11 +173,6 @@ enum MergeGuard {
             if i > 0 || !w.allSatisfy({ v in langs.union([.en]).contains { Common.list($0).contains(v) } }) { out += w }
         }
         for w in s.split(whereSeparator: \.isWhitespace) where w.contains("@") || w.contains("://") || w.dropLast().contains(".") && w.contains(where: \.isLetter) { out += parts(String(w)) }
-        let p = parts(s)
-        for (i, w) in p.enumerated() where w.contains(where: \.isNumber) {
-            if w.contains(where: \.isLetter) { out.append(w) }
-            if i + 1 < p.count, p[i + 1].count < 4 { out.append(p[i + 1]) }
-        }
         for m in s.matches(of: #/[“”„"«‘「『]([^“”„"»’」』]+)[”“"»’」』]/#) { out += parts(String(m.1)) }
         return out.filter { !linking.contains($0) }
     }
