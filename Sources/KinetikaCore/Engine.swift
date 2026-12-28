@@ -172,7 +172,13 @@ public struct Engine: Sendable {
     /// While teaching: waits until the user clicks or types something.
     public var follow: @Sendable () async -> Followed = { .gone }
     /// Takes a picture of what the user shows to the camera.
-    public var photograph: @Sendable (Bool) async -> Photo = { _ in .none("There is no camera here.") }
+    public var photograph: @Sendable (Camera.Use) async -> Photo = { _ in .none("There is no camera here.") }
+    /// The user has just been showing things to the camera: then another one needs no checking.
+    public var showsThings = false
+    /// The photo a request begins with: the camera did not wait to be asked for the next thing.
+    public var shown: Data?
+    /// What the user's own words mean, regardless of what is on the screen.
+    public var wantsCamera: @Sendable (String) async -> Camera.Meaning? = { _ in nil }
     var patient = 1.5
     /// Stable numbers for the model; the same for the next request, so that the conversation can be continued.
     public var numbers = Numbers()
@@ -184,6 +190,8 @@ public struct Engine: Sendable {
     public var mouse: @Sendable () async -> Spot? = { nil }
     /// A continuously read text: briefly with every request, and more of it when the model asks.
     public var feeds: @Sendable (ScreenState) -> String = { _ in "" }, readback: @Sendable (String) -> String = { _ in "Nothing is read along." }
+    /// What was on the screen before. nil: the screen memory is off.
+    public var recollect: @Sendable (String) async -> String? = { _ in nil }
     /// What is drawn on the screen now.
     public var drawn: @Sendable () async -> [Drawn] = { [] }
     /// In tests the waiting is shortened.
@@ -412,6 +420,9 @@ public struct Engine: Sendable {
         case .record:
             guard Recording.isAsked(request) else { return .denied("The user did not ask for a recording.") }
             return await manage(a).map { .failed($0) } ?? .ok
+        case .seen:
+            guard !unattended, origin == .planner else { return .denied("The user did not ask for this.") }
+            return await manage(a).map { .failed($0) } ?? .ok
         case .stopRecord: return await manage(a).map { .failed($0) } ?? .ok
         case .mytext: return await manage(a).map { .failed($0) } ?? .ok
         case .job: return .denied("Send it as the only action.")
@@ -474,6 +485,7 @@ public struct Engine: Sendable {
         switch j {
         case .find(let q, _, _): "find " + q
         case .among(let q, _, let u): "among \(u.count) videos: " + q
+        case .read: "read"
         case .part(let a, let b, _): "part \(Clock.text(a))-\(Clock.text(b))"
         case .frames(let r, _): "frames " + r.map { "\(Clock.text($0.lowerBound))-\(Clock.text($0.upperBound))" }.joined(separator: ", ")
         case .go(let t, _): "go " + Clock.text(t)
@@ -602,6 +614,8 @@ public struct Engine: Sendable {
         var beforeScroll: String?
         /// Something was just pressed: new text may have appeared on the page that was read.
         var opened = false
+        /// The model asked to read the whole open page.
+        var readsPage = false
         /// A long job: when to finish. nil: an ordinary task.
         var until: Date?
         var goal = "", notes = self.notes, asked = 0, checked = false, hurried = false, boost = false, eased = false
@@ -611,6 +625,7 @@ public struct Engine: Sendable {
         let hush = Background.wanted(request)
         /// Teaching step by step, pointing with the mouse, a picture from the camera.
         var teach = false, pointed = Pointed(Pointing.wanted(request) ? await spots() : []), photo: Data?, photoLeft = 0, photoCut = false, paper = "", paid = await heldFor(), idle = 0
+        if let d = shown, !unattended { photo = d; photoLeft = 4; history.append(Camera.note + Camera.stays) }
         /// The app in which a long job takes place, and whether it could just have changed it itself.
         var home: (name: String, id: String)?, returned = 0
         /// The user is still speaking: hold the answer until everything is said.
@@ -668,7 +683,7 @@ public struct Engine: Sendable {
                 trail.add(state)
                 // A new page is scrolled to the bottom and read whole, not only what is visible at the top.
                 let next = trail.fresh(state)
-                if reads, left() > Patience.wrapUp, let page = next {
+                if reads, left() > Patience.wrapUp, let page = next, MomentJob.video(state.url) == nil {
                     await report(.thinking(L("Reading the page")))
                     if let text = await read() {
                         trail.finished(page, text)
@@ -678,12 +693,18 @@ public struct Engine: Sendable {
                     state = try await screen.snapshot()
                 }
             }
-            // When asked to read what is open, the whole page is read, not only the visible part.
-            if until == nil, turn == 0 ? Reader.here(request) : acted, trail.whole.isEmpty, Reader.wanted(request), let page = trail.readable(state) {
-                await report(.thinking(L("Reading the page")))
-                if let text = await read() { trail.finished(page, text); history.append(Self.readNote(page)) }
-                try Task.checkCancellation()
-                state = try await screen.snapshot()
+            // The whole open page is read only when the model asks for it: it decides from the meaning of the request whether that is needed.
+            if readsPage {
+                readsPage = false
+                // A video page is not scrolled: its description and what is said are read in the background.
+                if MomentJob.video(state.url) != nil { history.append("This is a video page, so it was not scrolled. Use moment with read: it gives the description and everything that is said.") }
+                else if !trail.text(state).isEmpty { history.append("This page is already read: its text is in the \"page\" lines.") }
+                else if let page = trail.readable(state) {
+                    await report(.thinking(L("Reading the page")))
+                    if let text = await read() { trail.finished(page, text); history.append(Self.readNote(page)) } else { history.append("The page could not be read through. Work with what you see.") }
+                    try Task.checkCancellation()
+                    state = try await screen.snapshot()
+                } else { history.append("This is not a page that can be read through. Work with what you see.") }
             }
             if Risk.isOffice(state), state.url.contains("/") { desk = state }
             if beforeScroll == state.signature { history.append("The scroll moved nothing: it is already the end in that direction, or that part of the window does not scroll.") }
@@ -767,7 +788,7 @@ public struct Engine: Sendable {
             await report(.thinking(until != nil ? (notes.count > 0 ? L("Working, found \(notes.count) so far") : L("Working")) : tier == .fast ? L("Thinking") : L("Thinking it through")))
             let (shown, real) = numbers.show(state)
             var brief = PlannerWire.brief(run: run, request: request, alternative: alternative, state: shown, drawn: Drawn.lines(await drawn(), on: shown),
-                                            long: (until == nil ? (notes.isEmpty ? "" : "Kept from the earlier long job \(PlannerWire.quote(notes.about)):\n" + notes.shown(2_500))
+                                            long: (until == nil ? (notes.isEmpty ? "" : Brief.kept + "\(PlannerWire.quote(notes.about)):\n" + notes.shown(2_500))
                                                 : "THIS IS A LONG JOB: \(PlannerWire.quote(goal))\nMinutes left: \(max(1, Int(left() / 60)))\n" + agenda.shown + (notes.isEmpty ? "Your notes are empty.\n" : notes.shown()) + (trail.read.isEmpty ? "" : "Pages already read: " + trail.read.suffix(20).joined(separator: ", ") + "\n")) + (paper.isEmpty ? "" : "\n" + paper + "\n"),
                                             history: history, earlier: earlier, facts: facts, apps: apps, now: now(), picture: picture != nil, windowOnly: windowOnly, beyond: beyond)
             // When something new is said, the old thinking is interrupted (up to three times, so that talk in the background does not disturb the work).
@@ -979,6 +1000,9 @@ public struct Engine: Sendable {
                     await noted(notes)
                     checked = false
                 case .todo(let t): talked = true; agenda.plan(t)
+                case .readPage:
+                    talked = true
+                    if !broke { readsPage = true }
                 case .moment(let j):
                     talked = true
                     guard !broke else { history.append("Not done, because an earlier action failed: " + j.name); break }
@@ -992,15 +1016,22 @@ public struct Engine: Sendable {
                     if got.ok, case .go(let t, _) = j { placed = t } else { placed = nil }
                     broke = !got.ok
                     if got.ok { acted = true } else { trouble += 1 }
-                case .camera(let save):
-                    talked = true
-                    guard !unattended, Camera.isAsked(request) else { history.append("The camera was not turned on: the user did not ask for it."); break }
+                case .camera(.close):
+                    if unattended { break }
+                    _ = await photograph(.close)
+                    history.append("The camera is off.")
+                case .camera(let use):
+                    // Only a request of the person turns the camera on: a rule or the text of a site cannot.
+                    guard !unattended else { history.append("The camera was not turned on: the user did not ask for it."); break }
+                    if use.takesPhoto, let no = try await barred(&request) { history.append(no); break }
                     await report(.step(p.action.describe(on: state)))
-                    let t = Date(), got = await photograph(save)
+                    let t = Date(), got = await photograph(use)
                     until? += Date().timeIntervalSince(t)
                     try Task.checkCancellation()
                     switch got {
-                    case .taken(let d): photo = d; photoCut = false; photoLeft = 4; history.append(Camera.note)
+                    case .taken(let d):
+                        photo = d; photoCut = false; photoLeft = 4
+                        if case .shoot(_, let stay) = use { history.append(Camera.note + (stay ? Camera.stays : "")) } else { history.append(Camera.sheetNote) }
                     case .none(let why): photo = nil; history.append("There is no photo: " + why)
                     }
                 case .long(let b, let hidden, let text):
@@ -1020,27 +1051,31 @@ public struct Engine: Sendable {
                 }
             }
             // What comes next depends on the picture: the remaining actions are not done now.
-            if reply.actions.contains(where: { if case .camera = $0.action { true } else { false } }) { continue }
-            if talked, !reply.actions.contains(where: { a in switch a.action { case .ask, .note, .todo, .long, .moment: false; default: true } }) {
+            if reply.actions.contains(where: { if case .camera(let u) = $0.action { u != .close } else { false } }) { continue }
+            if talked, !reply.actions.contains(where: { a in switch a.action { case .ask, .note, .todo, .long, .readPage, .moment: false; default: true } }) {
                 // The recording stands at the right place: the model does not have to be asked once more.
                 if reply.done, let placed, await !more() {
                     // If the model said nothing, the user is still told the time.
                     let say = Self.withoutOffers(reply.say)
                     return Outcome(ok: true, message: say.isEmpty ? Clock.text(placed) : say, keep: true)
                 }
-                if reply.done, !broke, !reply.actions.contains(where: { if case .moment = $0.action { true } else { false } }) { history.append("Saved. Now finish the job.") }
+                if reply.done, !broke, !readsPage, !reply.actions.contains(where: { if case .moment = $0.action { true } else { false } }) { history.append("Saved. Now finish the job.") }
                 continue
             }
             // Marking and answering can be done in one go: no second call to the model is needed.
-            let last = reply.done && reply.actions.allSatisfy { $0.action.isOverlay }
+            let last = reply.done && reply.then.isEmpty && reply.actions.allSatisfy { $0.action.isOverlay }
             var clean = true
             if last { history.append("you said: " + PlannerWire.quote(Text.clip(reply.say, 400))) }
-            else if !reply.say.isEmpty { history.append("you said: " + PlannerWire.quote(Text.clip(reply.say, 400))) }
+            else if !reply.say.isEmpty, reply.then.isEmpty { history.append("you said: " + PlannerWire.quote(Text.clip(reply.say, 400))) }
 
             var tried: Set<String> = []
             for p in Mark.joined(reply.actions, on: state) {
-                switch p.action { case .ask, .note, .todo, .long, .moment: continue; default: break }
+                switch p.action { case .ask, .note, .todo, .long, .readPage, .moment, .camera: continue; default: break }
                 // The text being read is already in memory: the model gets it with the next call, and the screen is not touched.
+                if case .seen(.find(let q)) = p.action {
+                    history.append("What was on the screen before (\(PlannerWire.quote(q))): " + (await recollect(q) ?? "you do not know, because the screen memory is off. If only that could answer them, tell them so in a few words: it can be switched on in Kinetika's settings, or they can ask you to. Otherwise do the job another way."))
+                    clean = false; continue
+                }
                 if case .lines(let q) = p.action { history.append("What was written there (\(PlannerWire.quote(q))): " + readback(q)); clean = false; continue }
                 // What is missing is checked before writing and not after it: otherwise it would have to be rewritten.
                 // If enough was read and nothing is missing, there is no extra thinking: write at once.
@@ -1175,6 +1210,17 @@ public struct Engine: Sendable {
                 clean = false; path?.failed()
                 break
             }
+            if !reply.then.isEmpty {
+                // The model has already said what comes next: after every step we look at the screen and go on only when everything fits.
+                let usable = clean && until == nil && !hush && !teach && !unattended && picture == nil
+                let (made, now, stop) = usable ? try await goAhead(reply, from: state, request: request) { a, s in path?.did(a, on: s, request: request, seen: true) } : ([], state, "not possible in this step")
+                history += made.map { $0.describe + " → ok" }
+                if let l = made.last { acted = true; worked = true; opened = true; state = now; reply.actions.append(PlannedAction(action: l.action, risky: false)) }
+                if let stop {
+                    reply.done = false; reply.say = ""
+                    if clean { history.append("The next step you had planned was not done: \(stop). Go on from the screen as it is now.") }
+                }
+            }
             if last, clean { let say = Self.withoutOffers(reply.say); if await more() { hold(say); continue }; if until == nil { await keep(request, path, origin, say: say) }; return Outcome(ok: true, message: say, quiet: say.isEmpty, keep: true) }
             if reply.done, clean, until != nil, !checked, !(reviewed && written) { continue }
             if reply.done, clean {
@@ -1203,6 +1249,77 @@ public struct Engine: Sendable {
             else if trouble >= 6 { return Outcome(ok: false, message: L("I tried several ways, but I'm stuck here.")) }
         }
         return Outcome(ok: false, message: L("It isn't finished yet, there was more work than I thought.") + (until == nil || notes.isEmpty ? "" : L(" I kept what I found (\(notes.count)): say “continue”.")), keep: until != nil)
+    }
+
+    struct Made { let action: Action; let describe: String }
+    /// The foreseen steps: what was done, what the screen was before the last one and why it stopped (nil: everything was done).
+    private func goAhead(_ reply: PlannerReply, from first: ScreenState, request: String, did: (Action, ScreenState) -> Void) async throws -> ([Made], ScreenState, String?) {
+        var made: [Made] = [], state = first, before = reply.actions.map(\.action)
+        guard !before.isEmpty else { return ([], first, "there was no action before it") }
+        for step in reply.then {
+            func stop(_ why: String) -> ([Made], ScreenState, String?) { return (made, state, step.about + ": " + why) }
+            if await interrupted() { return (made, state, step.about + ": the user said something more") }
+            // The old screen may still have a button with the same name: first it has to change.
+            guard await took(before, before: state) else { return stop("the step before it changed nothing") }
+            var now = try await screen.snapshot(), place = Foreseen.Place.absent, still = 0
+            // A new window or page does not show its content at once.
+            for n in 0..<9 {
+                try Task.checkCancellation()
+                if n > 0 {
+                    try await Task.sleep(for: .milliseconds(150))
+                    let old = now.signature
+                    now = try await screen.snapshot()
+                    still = now.signature == old ? still + 1 : 0
+                }
+                if Risk.isForbidden(bundleID: now.bundleID) { return stop("another window came to the front") }
+                place = step.place(in: now)
+                // The window has settled and there is no such button: no use waiting longer.
+                if place != .absent || still >= 3 { break }
+            }
+            if Risk.isOffice(now) || Risk.isBoard(now) { return stop("look at this window first") }
+            let act: Action
+            switch place {
+            case .absent: return stop("there is no such element on the screen")
+            case .unsure(let why): return stop(why)
+            case .ready(let a): act = a
+            }
+            // A window that has popped up asks something: the model decides what to answer.
+            if now.elements.contains(where: \.inDialog), !state.elements.contains(where: \.inDialog) { return stop("a dialog has opened") }
+            // Important things are never done in advance: for them there is the usual way with a confirmation.
+            guard !submits(act, risky: false, on: now), certain(act, on: now, request: request) else { return stop("this one is important, so decide about it on the screen") }
+            await screen.mark()
+            let what = act.describe(on: now)
+            switch try await execute(act, state: now, request: request, origin: .planner, risky: false) {
+            case .ok: break
+            case .refused, .denied: return stop("not allowed")
+            case .stale(let m), .failed(let m): return stop(m)
+            }
+            await screen.settle(after: act)
+            did(act, now)
+            made.append(Made(action: act, describe: what))
+            state = now; before = [act]
+        }
+        return (made, state, nil)
+    }
+
+    /// nil: the camera may be turned on. When it is not clear from the words and the conversation, a short question is asked.
+    private func barred(_ request: inout String) async throws -> String? {
+        if showsThings || Camera.isAsked(request) { return nil }
+        let m = await wantsCamera(request)
+        try Task.checkCancellation()
+        if m == .shows { return nil }
+        if m == .screen { return "The camera was not turned on: the user means something on the screen or in the computer. Work with that." }
+        guard let q = Question(L("Showing it to the camera?|Yes|No, on screen")), let a = await askUser(q) else { return "The camera was not turned on: the user did not answer whether they show something." }
+        try Task.checkCancellation()
+        request += " / " + q.text + " – " + a
+        // One of the two buttons: nothing to work out.
+        if a == q.options.first { return nil }
+        if a == q.options.last { return "The camera was not turned on: the user means something on the screen. Work with that." }
+        // A plain "yes" is enough for the camera; a looser answer is understood from its meaning.
+        let j = Consent.judge(a, what: "")
+        var agrees = [.yes, .unsure].contains(j) || Camera.isAsked(a)
+        if !agrees, j != .no { agrees = await wantsCamera(request) == .shows; try Task.checkCancellation() }
+        return agrees ? nil : "The camera was not turned on. The user answered: \(PlannerWire.quote(Text.clip(a, 300))). Go by that."
     }
 
     /// The whole text of the page; pausing interrupts the reading, and an unfinished page does not count as read.
@@ -1411,7 +1528,7 @@ public struct Engine: Sendable {
         case .mark: return L("Marked.")
         case .sketch, .addSketch, .board: return L("Drawn.")
         case .clearMarks: return L("Cleared.")
-        case .ask, .long, .moment, .note, .todo, .lines: return ""
+        case .ask, .long, .readPage, .moment, .note, .todo, .lines, .seen: return ""
         case .follow: return L("Reading along.")
         case .unfollow: return L("No longer reading.")
         case .fill, .cells: return L("Typed.")

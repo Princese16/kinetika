@@ -17,7 +17,7 @@ public actor MomentDesk {
 
     /// Videos without a transcript: it is not looked for a second time.
     private var silent: Set<String> = []
-    public static let mute = "This video has no transcript. If the place can be recognised by what is seen, use frames; also read the chapters and the description on the page. If it is about words that are said, look for another upload of the same video."
+    public static let mute = "This video has no transcript. If the place can be recognised by what is seen, use frames; read gives the title and the description, also in the background; never scroll the page for them. If it is about words that are said, look for another upload of the same video."
 
     /// What was just looked for, so that "not this one, the other" is clear without repeating it.
     public func note() -> String {
@@ -28,7 +28,7 @@ public actor MomentDesk {
     public func run(_ j: MomentJob, screen: AXScreen, ears: @escaping @Sendable () async throws -> SpeechEngine, progress: @escaping @Sendable (String) async -> Void) async -> MomentResult {
         switch j {
         case .find(let q, let words, let s):
-            let (t, key, why) = await transcript(s, screen, ears, progress)
+            let (t, key, why) = await transcript(s, screen, ears, progress, leave: true)
             guard let t else { return MomentResult(ok: false, why) }
             last = (q, key, Date())
             return Self.answer(t, q, words, 9_000, "in=\(key)")
@@ -37,7 +37,6 @@ public actor MomentDesk {
             for (n, u) in urls.enumerated() {
                 if Task.isCancelled { return MomentResult(ok: false, "Stopped.") }
                 await progress(L("Checking video \(n + 1) of \(urls.count)"))
-                if pages[u] == nil { guard await screen.openVideo(u) else { bad += 1; continue } }
                 let (t, _, _) = await transcript(.page(u), screen, ears, progress)
                 guard let t else { bad += 1; parts.append("in=\(u): no transcript"); continue }
                 let p = t.pick(q, words, budget: 11_000 / urls.count)
@@ -46,6 +45,13 @@ public actor MomentDesk {
             guard !parts.isEmpty else { return MomentResult(ok: false, "None of these videos could be opened.") }
             last = (q, "one of " + urls.joined(separator: ", "), Date())
             return MomentResult(ok: true, "Checked \(urls.count - bad) of \(urls.count) videos. Choose the video and the time by the meaning; if none fits, try other videos.", text: parts.joined(separator: "\n\n"))
+        case .read(let s):
+            let (t, key, why) = await transcript(s, screen, ears, progress, whole: true)
+            guard let t else { return MomentResult(ok: false, why) }
+            let x = t.whole(), head = "in=\(key) \(PlannerWire.quote(t.title)), \(Clock.text(t.length)) long. "
+            // There is no transcript, but there is a description: often that is enough.
+            if x.text.isEmpty { return t.about == nil ? MomentResult(ok: true, "Nothing is said in this recording.") : MomentResult(ok: true, head + "There is no transcript, only the description. " + Self.mute, text: t.described("")) }
+            return MomentResult(ok: true, head + (x.all ? "This is all that is said." : "It is too long to give whole: this is a line now and then from start to end; part gives any stretch in full."), text: t.described(x.text))
         case .part(let a, let b, let s):
             let (t, key, why) = await transcript(s, screen, ears, progress)
             guard let t else { return MomentResult(ok: false, why) }
@@ -110,22 +116,32 @@ public actor MomentDesk {
         return all.isEmpty ? .failure(Missing(why: "No recording called \(PlannerWire.quote(n)) was found in the user's folders. Ask the user where it is, or try another part of its name.")) : .failure(Missing(why: "Several recordings fit that name, the newest first. Choose one by its path, or ask the user which one.", list: list))
     }
 
-    private func transcript(_ s: MomentJob.Source, _ screen: AXScreen, _ ears: @Sendable () async throws -> SpeechEngine, _ progress: @escaping @Sendable (String) async -> Void) async -> (Transcript?, String, String) {
+    private func keep(_ t: Transcript, _ u: String) {
+        if pages.updateValue(t, forKey: u) == nil { order.append(u) }
+        if order.count > 30 { pages[order.removeFirst()] = nil }
+    }
+    private func transcript(_ s: MomentJob.Source, _ screen: AXScreen, _ ears: @Sendable () async throws -> SpeechEngine, _ progress: @escaping @Sendable (String) async -> Void, leave: Bool = false, whole: Bool = false) async -> (Transcript?, String, String) {
         switch s {
         case .front, .page:
-            if case .page(let p) = s {
-                guard let u = MomentJob.video(p) else { return (nil, "", "This is not an address of a YouTube video.") }
-                if let t = pages[u] { return (t, u, "") }
+            var u: String?
+            if case .page(let p) = s { u = MomentJob.video(p); if u == nil { return (nil, "", "This is not an address of a YouTube video.") } } else { u = await screen.here() }
+            if let u {
+                if let t = pages[u], !t.lines.isEmpty || whole { return (t, u, "") }
                 if silent.contains(u) { return (nil, "", Self.mute) }
-                guard await screen.openVideo(u) else { return (nil, "", "The video did not open.") }
+                // First in the background: the browser is not touched and the video stays in its place.
+                let q = await QuietPage.transcript(u)
+                if Task.isCancelled { return (nil, "", "Stopped.") }
+                if let t = q.transcript { keep(t, u); if q.none { silent.insert(u) }; if !q.none || whole { return (t, u, "") } }
+                if q.none { silent.insert(u); return (nil, "", Self.mute) }
             }
-            let (w, why) = await screen.watch()
+            // It did not work in the background (for example, the video is shown only to people who are signed in): read the page on the screen.
+            if case .page = s, let u { guard await screen.openVideo(u) else { return (nil, "", "The video did not open.") } }
+            let (w, why) = await screen.watch(leave: leave)
             guard let w else {
                 if why == AXScreen.noTranscript, let u = await screen.here() { silent.insert(u); return (nil, "", Self.mute) }
                 return (nil, "", why)
             }
-            if pages.updateValue(w.transcript, forKey: w.url) == nil { order.append(w.url) }
-            if order.count > 30 { pages[order.removeFirst()] = nil }
+            keep(w.transcript, w.url)
             return (w.transcript, w.url, "")
         case .file, .named:
             let u: URL

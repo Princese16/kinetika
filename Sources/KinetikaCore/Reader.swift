@@ -50,18 +50,4 @@ public enum Reader {
         // At the very beginning such words are in the menu.
         return lines[..<i].reduce(0) { $0 + $1.count } >= 400 ? i : nil
     }
-
-    /// Is it about what is already open ("read this article") and not about another place ("read the news from…")?
-    public static func here(_ request: String) -> Bool {
-        let w = Text.words(request)
-        return w.count <= 3 || w.contains { ["this", "here", "page"].contains($0) }
-    }
-
-    /// Is it asked to read?
-    public static func wanted(_ request: String) -> Bool {
-        let w = Text.words(request)
-        if w.contains(where: { $0.hasPrefix("summar") }) || w.first(where: { !Instant.polite.contains($0) }) == "read" { return true }
-        let t = " " + w.joined(separator: " ") + " "
-        return [" read this ", " what does this say ", " what does it say ", " what is this about ", " what s this about "].contains { t.contains($0) } && w.count <= 10
-    }
 }

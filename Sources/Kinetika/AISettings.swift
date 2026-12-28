@@ -108,6 +108,12 @@ struct AISections: View {
                 Picker(L("Lowest"), selection: Binding(get: { model.effortRange.least }, set: { model.effortRange = model.effortRange.with(least: $0) })) { levels }
                 Picker(L("Highest"), selection: Binding(get: { model.effortRange.most }, set: { model.effortRange = model.effortRange.with(most: $0) })) { levels }
             }
+            if model.fastPick.isForesighted {
+                Toggle(isOn: $model.stepsAhead) {
+                    Text(L("Several steps at once"))
+                    Text(L("When the way is clear, Claude names several steps in one answer, and Kinetika checks the screen before each of them. This is faster. When off, it thinks after every step"))
+                }
+            }
         } header: { Text(L("How it thinks")) } footer: { Text(L("Higher effort is smarter, but slower and uses more tokens.")) } }
     }
 

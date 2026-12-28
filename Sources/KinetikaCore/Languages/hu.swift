@@ -416,8 +416,8 @@ Screen. When thinking is needed, the service you chose gets your request, today'
 = Képernyő. Ha gondolkodni kell, a választott szolgáltatás megkapja a kérésedet, a mai kéréseket és azok helyét (app, ablakcím, webcím), a megjegyzett tényeket, valamint az elülső ablak szövegét és gombneveit – az éppen látható e-maileket és üzeneteket is. Ha a szöveg nem elég, és engedélyezted, a képernyő képét is megkapja.
 Free Google use. Google may use the sound, text and pictures it receives to improve its services, and people may review them. Don't work with anything confidential on a free key.
 = Ingyenes Google. A Google a hangot, szöveget és képeket a szolgáltatásai javítására használhatja, és emberek is láthatják. Ingyenes kulccsal ne dolgozz bizalmas dolgokon.
-Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you ask, and its photo goes to the same service.
-= Képek. A Kinetika nem őrzi meg őket. A Codex ideiglenes fájlban kapja meg a képet, amely a válasz után rögtön törlődik. A kamera csak akkor kapcsol be, ha kéred, és a fotó ugyanahhoz a szolgáltatáshoz kerül.
+Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you want to show something and turns off right after it, or 40 seconds after the last thing if you show several. Its photos go to the same service and are kept only in memory, for up to 10 minutes.
+= Képek. A Kinetika nem őrzi meg őket. A Codex ideiglenes fájlban kapja meg a képet, amely a válasz után rögtön törlődik. A kamera csak akkor kapcsol be, ha mutatni szeretnél valamit, és rögtön utána kikapcsol, vagy ha több dolgot mutatsz, 40 másodperccel az utolsó után. A fotók ugyanahhoz a szolgáltatáshoz kerülnek, és csak a memóriában maradnak, legfeljebb 10 percig.
 What stays on this Mac. Facts, rules, learned tasks (with the words you asked in), notes from the last search, token counts and a short list of errors are kept in Kinetika's settings file. Today's requests are kept only in memory. Keys are kept only in the Mac keychain. Kinetika has no server of its own, and nothing is sent to its makers.
 = Ami ezen a Macen marad. A tények, szabályok, megtanult feladatok (a te szavaiddal), az utolsó keresés jegyzetei, a tokenszámok és egy rövid hibalista a Kinetika beállításfájljában vannak. A mai kérések csak a memóriában. A kulcsok csak a kulcskarikán. A Kinetikának nincs saját szervere, és a készítőinek semmit nem küld.
 Password fields and password apps are not read. But a picture of the screen shows everything that is on it at that moment.
@@ -1264,5 +1264,35 @@ The answer stays until the window changes
 = A válasz marad, amíg az ablak meg nem változik
 It stays until you say “that's enough”
 = Itt marad, amíg azt nem mondod: „elég”
+Read the page
+= Az oldal elolvasása
+Turn the camera off
+= A kamera kikapcsolása
+Show the next thing
+= Mutasd a következő dolgot
+I'm showing the camera the next thing
+= A következő dolgot mutatom a kamerának
+Showing it to the camera?|Yes|No, on screen
+= A kamerának mutatod?|Igen|Nem, a képernyőn
+Remember the text on the screen for 10 minutes?|Yes|No
+= Megjegyezzem 10 percig a képernyő szövegét?|Igen|Nem
+Remember what was on the screen
+= Megjegyezni, mi volt a képernyőn
+Recall what was on the screen
+= Megkeresni, mi volt a képernyőn
+Stop remembering the screen
+= Nem jegyezni meg többé a képernyőt
+Forget what was on the screen
+= Elfelejteni, mi volt a képernyőn
+Recalling
+= Visszaemlékezem
+Then you can ask about something you saw a moment ago. While Kinetika is on, the text of the front window is kept for 10 minutes, only in this Mac's memory and never on the disk. Password and sign-in windows and private browser windows are skipped. The service you chose gets only the parts that fit your question.
+= Így rákérdezhetsz valamire, amit az előbb láttál. Amíg a Kinetika be van kapcsolva, az elülső ablak szövege 10 percig megmarad, csak ennek a Macnek a memóriájában, soha nem a lemezen. A jelszavas és bejelentkező ablakokat és a böngésző privát ablakait kihagyja. A választott szolgáltatás csak a kérdésedhez illő részeket kapja meg.
+Several steps at once
+= Több lépés egyszerre
+When the way is clear, Claude names several steps in one answer, and Kinetika checks the screen before each of them. This is faster. When off, it thinks after every step
+= Ha az út világos, a Claude egy válaszban több lépést mond, a Kinetika pedig mindegyik előtt megnézi a képernyőt. Így gyorsabb. Kikapcsolva minden lépés után gondolkodik
+Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
+= Videók. Hogy elolvassa, mi hangzik el egy YouTube-videóban, a Kinetika a háttérben még egyszer megnyitja az oldalát, a fiókod, hang és kép nélkül.
 """#
 }

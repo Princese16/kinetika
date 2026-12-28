@@ -416,8 +416,8 @@ Screen. When thinking is needed, the service you chose gets your request, today'
 = Bildschirm. Wenn nachgedacht werden muss, bekommt der von dir gewählte Dienst deine Bitte, die Bitten von heute und wo sie waren (App, Fenstertitel, Adresse), gemerkte Fakten sowie Text und Tastennamen des vorderen Fensters – auch E-Mails oder Nachrichten, die dort gerade zu sehen sind. Reicht Text nicht und hast du es erlaubt, bekommt er auch ein Bild des Bildschirms.
 Free Google use. Google may use the sound, text and pictures it receives to improve its services, and people may review them. Don't work with anything confidential on a free key.
 = Google kostenlos. Google darf Ton, Text und Bilder zur Verbesserung seiner Dienste nutzen, und Menschen können sie ansehen. Arbeite mit einem kostenlosen Schlüssel nicht an Vertraulichem.
-Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you ask, and its photo goes to the same service.
-= Bilder. Kinetika behält sie nicht. Codex bekommt das Bild über eine temporäre Datei, die gleich nach der Antwort gelöscht wird. Die Kamera geht nur an, wenn du darum bittest, und ihr Foto geht an denselben Dienst.
+Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you want to show something and turns off right after it, or 40 seconds after the last thing if you show several. Its photos go to the same service and are kept only in memory, for up to 10 minutes.
+= Bilder. Kinetika behält sie nicht. Codex bekommt das Bild über eine temporäre Datei, die gleich nach der Antwort gelöscht wird. Die Kamera geht nur an, wenn du etwas zeigen willst, und gleich danach wieder aus, oder 40 Sekunden nach dem letzten Ding, wenn du mehrere zeigst. Ihre Fotos gehen an denselben Dienst und bleiben nur im Arbeitsspeicher, höchstens 10 Minuten.
 What stays on this Mac. Facts, rules, learned tasks (with the words you asked in), notes from the last search, token counts and a short list of errors are kept in Kinetika's settings file. Today's requests are kept only in memory. Keys are kept only in the Mac keychain. Kinetika has no server of its own, and nothing is sent to its makers.
 = Was auf diesem Mac bleibt. Fakten, Regeln, gelernte Aufgaben (mit deinen Worten), Notizen der letzten Suche, Token-Zahlen und eine kurze Fehlerliste liegen in Kinetikas Einstellungsdatei. Die Bitten von heute sind nur im Arbeitsspeicher. Schlüssel liegen nur im Schlüsselbund. Kinetika hat keinen eigenen Server, und an ihre Macher wird nichts gesendet.
 Password fields and password apps are not read. But a picture of the screen shows everything that is on it at that moment.
@@ -1264,5 +1264,35 @@ The answer stays until the window changes
 = Die Antwort bleibt, bis das Fenster wechselt
 It stays until you say “that's enough”
 = Bleibt, bis du „das reicht“ sagst
+Read the page
+= Die Seite lesen
+Turn the camera off
+= Die Kamera ausschalten
+Show the next thing
+= Zeig das nächste Ding
+I'm showing the camera the next thing
+= Ich zeige der Kamera das nächste Ding
+Showing it to the camera?|Yes|No, on screen
+= Zeigst du es der Kamera?|Ja|Nein, am Bildschirm
+Remember the text on the screen for 10 minutes?|Yes|No
+= Den Text auf dem Bildschirm 10 Minuten lang merken?|Ja|Nein
+Remember what was on the screen
+= Merken, was auf dem Bildschirm war
+Recall what was on the screen
+= Nachsehen, was auf dem Bildschirm war
+Stop remembering the screen
+= Den Bildschirm nicht mehr merken
+Forget what was on the screen
+= Vergessen, was auf dem Bildschirm war
+Recalling
+= Erinnere mich
+Then you can ask about something you saw a moment ago. While Kinetika is on, the text of the front window is kept for 10 minutes, only in this Mac's memory and never on the disk. Password and sign-in windows and private browser windows are skipped. The service you chose gets only the parts that fit your question.
+= Dann kannst du nach etwas fragen, das du gerade erst gesehen hast. Solange Kinetika an ist, bleibt der Text des vordersten Fensters 10 Minuten lang erhalten, nur im Arbeitsspeicher dieses Mac und nie auf der Festplatte. Fenster mit Passwörtern oder Anmeldung und private Browserfenster werden übersprungen. Der gewählte Dienst bekommt nur die Teile, die zu deiner Frage passen.
+Several steps at once
+= Mehrere Schritte auf einmal
+When the way is clear, Claude names several steps in one answer, and Kinetika checks the screen before each of them. This is faster. When off, it thinks after every step
+= Wenn der Weg klar ist, nennt Claude mehrere Schritte in einer Antwort, und Kinetika prüft vor jedem den Bildschirm. Das geht schneller. Ausgeschaltet wird nach jedem Schritt neu nachgedacht
+Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
+= Videos. Um zu lesen, was in einem YouTube-Video gesagt wird, öffnet Kinetika seine Seite noch einmal im Hintergrund, ohne dein Konto, ohne Ton und Bild.
 """#
 }

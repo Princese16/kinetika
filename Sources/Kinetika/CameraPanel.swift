@@ -19,9 +19,9 @@ import SwiftUI
         w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         w.backgroundColor = .clear; w.isOpaque = false; w.hasShadow = false; w.hidesOnDeactivate = false; w.isReleasedWhenClosed = false
         w.title = "Kinetika camera"
-        state.progress = 0; state.flash = false
+        state.progress = 0; state.flash = false; state.waits = false
         eye.progress = { [weak self] in self?.state.progress = $0 }
-        let host = CameraHost(rootView: CameraView(state: state, session: eye.session, shoot: { eye.shoot() }, close: { eye.cancel() }).padding(shade))
+        let host = CameraHost(rootView: CameraView(state: state, session: eye.session, shoot: { eye.shoot() }, close: { [weak self] in eye.cancel(); self?.close(taken: false) }).padding(shade))
         host.sizingOptions = []
         w.contentView = host
         let f = (NSScreen.screens.first { c.map($0.frame.contains) ?? false } ?? NSScreen.main)?.visibleFrame ?? .zero
@@ -32,6 +32,20 @@ import SwiftUI
         w.orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { $0.duration = 0.2; w.animator().alphaValue = 1 }
         panel = w
+    }
+
+    /// The camera stays to wait for the next thing: the panel moves to the corner, so that it does not cover the answer.
+    func stand() {
+        guard let w = panel else { return }
+        flash()
+        guard let f = w.screen?.visibleFrame else { return }
+        let to = CGRect(x: f.maxX - w.frame.width + 8, y: f.maxY - w.frame.height + 8, width: w.frame.width, height: w.frame.height).integral
+        NSAnimationContext.runAnimationGroup { $0.duration = 0.35; $0.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut); w.animator().setFrame(to, display: true) }
+        state.waits = true
+    }
+    func flash() {
+        state.flash = true
+        Task { try? await Task.sleep(for: .milliseconds(180)); state.flash = false }
     }
 
     func close(taken: Bool) {
@@ -47,7 +61,7 @@ import SwiftUI
     }
 }
 
-@MainActor final class CameraState: ObservableObject { @Published var progress = 0.0; @Published var flash = false }
+@MainActor final class CameraState: ObservableObject { @Published var progress = 0.0; @Published var flash = false; @Published var waits = false }
 
 private final class CameraHost<V: View>: NSHostingView<V> { override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true } }
 
@@ -68,7 +82,7 @@ struct CameraView: View {
         // A green frame runs around while the object is held still.
         .overlay(shape.inset(by: 2).trim(from: 0, to: state.progress).stroke(Color(nsColor: Palette.ink), style: StrokeStyle(lineWidth: 4, lineCap: .round)))
         .overlay(alignment: .bottom) {
-            Text(state.progress > 0 ? L("Hold still") : L("Show it to the camera"))
+            Text(state.progress > 0 ? L("Hold still") : state.waits ? L("Show the next thing") : L("Show it to the camera"))
                 .font(.system(size: 12, weight: .semibold)).foregroundStyle(Shade.text.opacity(0.85)).padding(.horizontal, 12).frame(height: 26).modifier(Glass(shape: Capsule())).padding(.bottom, 12)
                 .contentTransition(.opacity)
         }

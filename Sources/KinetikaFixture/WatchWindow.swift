@@ -37,6 +37,12 @@ final class WatchWindow: NSObject {
         if let l = ProcessInfo.processInfo.environment["KINETIKA_PAGE_LANGUAGE"], let p = HTTPCookie(properties: [.name: "PREF", .value: "hl=" + l, .domain: ".youtube.com", .path: "/", .secure: "TRUE"]) { c.websiteDataStore.httpCookieStore.setCookie(p) }
         c.websiteDataStore.httpCookieStore.setCookie(k) { [web] in web?.load(URLRequest(url: URL(string: url)!)) }
         window.center()
+        // The real mouse stays beside the window, or over the place where nothing is.
+        if let s = NSScreen.main?.visibleFrame, let k = ["--beside", "--over"].first(where: ProcessInfo.processInfo.arguments.contains) {
+            let at = NSEvent.mouseLocation, w = window.frame.width
+            let x = k == "--over" ? at.x - w + 40 : at.x + 20 + w < s.maxX ? at.x + 20 : at.x - w - 20
+            window.setFrameOrigin(NSPoint(x: k == "--over" ? min(max(x, s.minX), s.maxX - w) : x, y: k == "--over" ? min(max(at.y - 300, s.minY), s.maxY - window.frame.height) : window.frame.minY))
+        }
         // The window is placed so that the real mouse, which does not move, is over the given place of it.
         if let m = ProcessInfo.processInfo.arguments.dropFirst(4).first?.split(separator: ",").compactMap({ Double($0) }), m.count == 2 {
             let at = NSEvent.mouseLocation; window.setFrameOrigin(NSPoint(x: at.x - m[0], y: at.y - window.frame.height + m[1]))

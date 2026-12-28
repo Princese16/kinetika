@@ -114,7 +114,7 @@ public enum SelfTest {
         var out: [CheckResult] = []
         func add(_ n: String, _ ok: Bool, _ d: String = "") { out.append(CheckResult(name: n, ok: ok, detail: ok ? "" : d)) }
         let c = NSWorkspace.OpenConfiguration()
-        c.activates = true; c.createsNewApplicationInstance = true; c.arguments = ["--video", "https://www.youtube.com/watch?v=aircAruvnKk"]
+        c.activates = true; c.createsNewApplicationInstance = true; c.arguments = ["--video", "https://www.youtube.com/watch?v=aircAruvnKk"] + ["--beside", "--over"].filter(CommandLine.arguments.contains)
         if let l = ProcessInfo.processInfo.environment["KINETIKA_PAGE_LANGUAGE"] { c.environment = ["KINETIKA_PAGE_LANGUAGE": l] }
         guard let v = try? await NSWorkspace.shared.openApplication(at: url, configuration: c) else { add(L("Test window"), false, "Could not open it."); return (out, "") }
         defer { v.terminate() }
@@ -126,13 +126,18 @@ public enum SelfTest {
             add(L("Sees the small frames of a video"), f.frames.count >= 20, "\(f.frames.count) \(f.why)")
             return (out, String(format: "at once %.1f s", Date().timeIntervalSince(t)))
         }
+        // In the background first, as in real work: nothing on the page in front may move.
+        let address = "https://www.youtube.com/watch?v=aircAruvnKk", q0 = Date(), quiet = await QuietPage.transcript(address), q1 = Date()
+        add(L("Reads what is said in a video"), (quiet.transcript?.lines.count ?? 0) > 50, "in the background: \(quiet.transcript?.lines.count ?? 0)")
+        let top = AXScreen.playerTop(v.processIdentifier)
         let t0 = Date(), (w, why) = await tube.watch(), t1 = Date()
         add(L("Reads what is said in a video"), (w?.transcript.lines.count ?? 0) > 50, why)
         let went = w == nil ? why : await tube.turn(to: 670, page: nil), t2 = Date(), stands = await tube.position() ?? 0
         add(L("Turns the video to a moment"), went == nil && abs(stands - 670) < 45, (went ?? "") + " " + Clock.text(stands))
         let f = await tube.strip([300...360]), ok = f.frames.count >= 20 && AXScreen.differ(f.frames[0].1, f.frames[f.frames.count - 1].1) > 1
         add(L("Sees the small frames of a video"), ok, "\(f.frames.count) \(f.why)")
-        return (out, String(format: "text %.1f s (%d lines, last %@), turned %.1f s to %@, 24 frames %.1f s", t1.timeIntervalSince(t0), w?.transcript.lines.count ?? 0, Clock.text(w?.transcript.lines.last?.at ?? 0), t2.timeIntervalSince(t1), Clock.text(stands), Date().timeIntervalSince(t2)))
+        let still = top == AXScreen.playerTop(v.processIdentifier)
+        return (out, String(format: "in the background %.1f s (%d lines, description %d), page still: %@, ", q1.timeIntervalSince(q0), quiet.transcript?.lines.count ?? 0, quiet.transcript?.about?.count ?? 0, "\(still)") + String(format: "text %.1f s (%d lines, last %@), turned %.1f s to %@, 24 frames %.1f s", t1.timeIntervalSince(t0), w?.transcript.lines.count ?? 0, Clock.text(w?.transcript.lines.last?.at ?? 0), t2.timeIntervalSince(t1), Clock.text(stands), Date().timeIntervalSince(t2)))
     }
 
     public static func contour(app url: URL, catalog: AppCatalog, photo: String = Self.photoPath, point: @escaping @Sendable (Cue) async -> Void = { _ in }, draw: @escaping @Sendable (Drawing) async -> Void, out dir: String? = nil) async -> [CheckResult] {
@@ -548,6 +553,14 @@ public enum SelfTest {
             add(L("Reading the screen"), false, "The test window did not come to the front (I see “\(state.appName)”)."); return out
         }
         add(L("Reading the screen"), state.elements.contains { $0.kind == .button && $0.name == "New letter" }, "Cannot see the buttons.")
+        // An own copy of the memory: the setting of the user stays as it is.
+        let memory = ScreenMemory()
+        await memory.start(catalog)
+        var recalled = ""
+        for _ in 0..<30 where !recalled.contains("New letter") { try? await Task.sleep(for: .milliseconds(100)); recalled = await memory.find("letter") ?? "" }
+        await memory.stop()
+        let gone = await memory.find("letter") == nil
+        add(L("Remember what was on the screen"), recalled.contains("New letter") && gone, "\(recalled.count) \(gone)")
 
         final class Asked: @unchecked Sendable { var n = 0 }
         let asked = Asked()

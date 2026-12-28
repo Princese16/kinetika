@@ -98,7 +98,9 @@ Simple requests such as *"Open Safari"* are done without any AI model. That make
 - **Writes and corrects.** *"Write to Alex that I'll be late"*, *"Fix the mistakes in this e-mail"*.
 - **Shows you things.** *"Underline the mistakes"*, *"Where do I turn this on?"*, *"Trace the car in my wallpaper"*. It draws over the screen and does not change your files. The edge of a traced thing is found on your Mac.
 - **Draws on a whiteboard.** With [Excalidraw](https://excalidraw.com) open: *"Draw how to bake bread in five steps"*, *"Make it bigger, I can't read the text"*, *"Tidy it up"*. It changes the board in place, and *"undo"* brings back the board as it was before your request.
-- **Finds the moment in a video.** *"Find where she says how much it costs"* on YouTube, or in your own recording. It reads the transcript on the page, or listens to your file on your Mac, goes to the right place and leaves the video paused there. If nothing is said, it looks at the small preview frames. It never downloads videos from YouTube.
+- **Finds the moment in a video.** *"Find where she says how much it costs"* on YouTube, or in your own recording. It reads the transcript of the video in the background, or listens to your file on your Mac, goes to the right place and leaves the video paused there. If nothing is said, it looks at the small preview frames. It never downloads videos from YouTube. *"What is this video about?"* works the same way, without moving the video.
+- **Looks at what you show it.** *"What am I holding?"*, *"And this one?"*, *"Which of the two suits me better?"* The camera turns on when you want to show something and turns off right after.
+- **Remembers the screen, if you want.** *"What was the price on that page I had open?"* This is off until you turn it on. See [What leaves your Mac](#what-leaves-your-mac).
 - **Does longer jobs** one step after another, and keeps notes on what it has found.
 - **Remembers and repeats.** Short facts you tell it, simple rules (*"when the download finishes, open it"*) and tasks it has already learned, which it repeats without asking an AI model.
 - **Speaks your language.** Listens and answers in 29 [languages](#languages).
@@ -233,7 +235,7 @@ To fix a translation yourself: each language has its own file in `Sources/Kineti
 | Accessibility | To read the text and buttons of the front window, press and type | Yes |
 | Microphone | To hear your requests | Only for voice |
 | Screen Recording | To see the screen when text alone is not enough, and for screenshots and recordings you ask for | Recommended |
-| Camera | Only when you ask it to look at something you show; it turns off right after | No |
+| Camera | Only when you want to show it something; it turns off right after, or 40 seconds after the last thing if you show several | No |
 | Downloads folder | Only for rules about finished downloads | No |
 
 ## What leaves your Mac
@@ -248,8 +250,10 @@ Kinetika has no server of its own, and nothing is sent to its makers. This is wh
 - **Background search** is done by Claude, and only if Claude is in use or may take over. It searches the web and reads pages. E-mail addresses are removed from the request first, and the model is told not to search for personal details.
 - **Kept on this Mac**, unencrypted, in `~/Library/Preferences/io.github.kinetika-mac.app.plist`: settings, remembered facts, rules, learned tasks (with the words you asked in), notes from the last search, token counts and a short technical list of recent errors. An error entry can contain a piece of a model's reply.
 - **Videos and recordings.** When you ask for a place in one, the chosen AI gets the text that may fit (or a sheet of small frames), not the sound or the video. The text of your own recordings is made on this Mac and kept, unencrypted, for 30 days in `~/Library/Application Support/Kinetika/recordings`.
-- **Kept only in memory:** today's requests.
-- **Pictures** are not kept. Codex receives a picture through a temporary file that is deleted right after the answer. Screenshots and recordings you ask for are saved to your Desktop.
+- **YouTube.** To read what is said in a video, Kinetika opens its page once more in the background, without your account, sound or picture.
+- **What was on the screen** is off by default. When you turn it on, the text of the front window is kept for 10 minutes while Kinetika is on, only in this Mac's memory and never on the disk. Password and sign-in windows and private browser windows are skipped, but no such list is complete, so other private text can be in it. Nothing of it is sent by itself: when you ask about something you saw, the chosen AI gets only the parts that fit your question. You can have it forgotten at any time.
+- **Kept only in memory:** today's requests, and for up to 10 minutes the photos of things you showed to the camera.
+- **Pictures** of the screen are not kept. Codex receives a picture through a temporary file that is deleted right after the answer. Screenshots and recordings you ask for are saved to your Desktop.
 - **Keys** are kept only in the macOS keychain, never in files, logs or command arguments.
 - **Voice models** are downloaded from Hugging Face into `~/Library/Application Support/FluidAudio`.
 

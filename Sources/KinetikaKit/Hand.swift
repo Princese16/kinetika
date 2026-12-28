@@ -98,10 +98,24 @@ public final class Hand: @unchecked Sendable {
         return whole
     }
     /// Only shows the app where the pointer is now: the real mouse does not move.
-    func hover(_ p: CGPoint, pid: pid_t) -> Bool {
-        guard let set = Self.setPlace, let w = Self.window(at: p, pid: pid), let e = CGEvent(mouseEventSource: Keyboard.source(), mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left) else { return false }
+    /// `far`: the real mouse is not over this window. A browser passes an ordinary move on to the page only when the system itself sees the mouse there,
+    /// so then the middle button is "held", after one `touch`.
+    func hover(_ p: CGPoint, pid: pid_t, far: Bool = false) -> Bool {
+        guard let set = Self.setPlace, let w = Self.window(at: p, pid: pid), let e = CGEvent(mouseEventSource: Keyboard.source(), mouseType: far ? .otherMouseDragged : .mouseMoved, mouseCursorPosition: p, mouseButton: far ? .center : .left) else { return false }
         Self.aim(e, at: p, w, set)
         e.postToPid(pid)
+        return true
+    }
+    /// The middle button goes down in the page and up in another place (`away`), so nothing is pressed and no link opens.
+    /// After it the window passes moves on to the page also while the real mouse is somewhere else.
+    func touch(_ p: CGPoint, away: CGPoint, pid: pid_t) -> Bool {
+        guard let set = Self.setPlace, let w = Self.window(at: p, pid: pid), w.frame.contains(away) else { return false }
+        for (t, at) in [(CGEventType.otherMouseDown, p), (.otherMouseUp, away)] {
+            guard let e = CGEvent(mouseEventSource: Keyboard.source(), mouseType: t, mouseCursorPosition: at, mouseButton: .center) else { return false }
+            e.setIntegerValueField(.mouseEventClickState, value: 1)
+            Self.aim(e, at: at, w, set)
+            e.postToPid(pid); usleep(20_000)
+        }
         return true
     }
     /// Moves the board in any direction.

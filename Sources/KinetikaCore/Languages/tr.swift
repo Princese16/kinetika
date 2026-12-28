@@ -416,8 +416,8 @@ Screen. When thinking is needed, the service you chose gets your request, today'
 = Ekran. Düşünmek gerektiğinde seçtiğin hizmet isteğini, bugünkü istekleri ve nerede yapıldıklarını (uygulama, pencere başlığı, adres), hatırlanan bilgileri ve öndeki pencerenin metniyle düğme adlarını alır – o an görünen e-postalar ve mesajlar dahil. Metin yetmezse ve izin verdiysen ekran görüntüsünü de alır.
 Free Google use. Google may use the sound, text and pictures it receives to improve its services, and people may review them. Don't work with anything confidential on a free key.
 = Ücretsiz Google. Google sesi, metni ve görüntüleri hizmetlerini geliştirmek için kullanabilir ve insanlar bunları görebilir. Ücretsiz anahtarla gizli bir şey üzerinde çalışma.
-Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you ask, and its photo goes to the same service.
-= Görüntüler. Kinetika bunları saklamaz. Codex görüntüyü geçici bir dosyada alır, dosya cevaptan hemen sonra silinir. Kamera yalnızca sen isteyince açılır ve fotoğraf aynı hizmete gider.
+Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you want to show something and turns off right after it, or 40 seconds after the last thing if you show several. Its photos go to the same service and are kept only in memory, for up to 10 minutes.
+= Görüntüler. Kinetika bunları saklamaz. Codex görüntüyü geçici bir dosyada alır, dosya cevaptan hemen sonra silinir. Kamera yalnızca bir şey göstermek istediğinde açılır ve hemen ardından kapanır; birkaç şey gösterirsen sonuncusundan 40 saniye sonra kapanır. Fotoğraflar aynı hizmete gider ve en fazla 10 dakika yalnızca bellekte tutulur.
 What stays on this Mac. Facts, rules, learned tasks (with the words you asked in), notes from the last search, token counts and a short list of errors are kept in Kinetika's settings file. Today's requests are kept only in memory. Keys are kept only in the Mac keychain. Kinetika has no server of its own, and nothing is sent to its makers.
 = Bu Mac'te kalanlar. Bilgiler, kurallar, öğrenilen işler (senin sözlerinle), son aramanın notları, token sayıları ve kısa bir hata listesi Kinetika'nın ayar dosyasındadır. Bugünkü istekler yalnızca bellektedir. Anahtarlar yalnızca anahtar zincirindedir. Kinetika'nın kendi sunucusu yoktur ve yapanlara hiçbir şey göndermez.
 Password fields and password apps are not read. But a picture of the screen shows everything that is on it at that moment.
@@ -1272,5 +1272,35 @@ The answer stays until the window changes
 = Yanıt, pencere değişene kadar kalır
 It stays until you say “that's enough”
 = “Yeter” diyene kadar kalır
+Read the page
+= Sayfayı oku
+Turn the camera off
+= Kamerayı kapat
+Show the next thing
+= Sıradaki şeyi göster
+I'm showing the camera the next thing
+= Kameraya sıradaki şeyi gösteriyorum
+Showing it to the camera?|Yes|No, on screen
+= Bunu kameraya mı gösteriyorsun?|Evet|Hayır, ekranda
+Remember the text on the screen for 10 minutes?|Yes|No
+= Ekrandaki metin 10 dakika hatırlansın mı?|Evet|Hayır
+Remember what was on the screen
+= Ekranda ne olduğunu hatırla
+Recall what was on the screen
+= Ekranda ne olduğunu bul
+Stop remembering the screen
+= Ekranı artık hatırlama
+Forget what was on the screen
+= Ekranda ne olduğunu unut
+Recalling
+= Hatırlıyorum
+Then you can ask about something you saw a moment ago. While Kinetika is on, the text of the front window is kept for 10 minutes, only in this Mac's memory and never on the disk. Password and sign-in windows and private browser windows are skipped. The service you chose gets only the parts that fit your question.
+= Böylece az önce gördüğün bir şeyi sorabilirsin. Kinetika açıkken öndeki pencerenin metni 10 dakika boyunca yalnızca bu Mac'in belleğinde tutulur, asla diske yazılmaz. Parola ve oturum açma pencereleri ile tarayıcının gizli pencereleri atlanır. Seçtiğin hizmet yalnızca soruna uyan bölümleri alır.
+Several steps at once
+= Aynı anda birkaç adım
+When the way is clear, Claude names several steps in one answer, and Kinetika checks the screen before each of them. This is faster. When off, it thinks after every step
+= Yol belliyse Claude tek cevapta birkaç adım söyler, Kinetika da her birinden önce ekrana bakar. Bu daha hızlıdır. Kapalıyken her adımdan sonra düşünür
+Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
+= Videolar. Bir YouTube videosunda ne söylendiğini okumak için Kinetika videonun sayfasını arka planda bir kez daha açar; hesabın, ses ve görüntü olmadan.
 """#
 }

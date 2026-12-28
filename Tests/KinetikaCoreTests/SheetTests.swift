@@ -46,6 +46,47 @@ final class ReadingScreen: Screen, @unchecked Sendable {
         #expect(p.prompts.contains { $0.contains("2 page(s) read to the end") })
     }
 
+    /// The page of a video is never scrolled to its end: its text is read in the background.
+    @Test(arguments: ["Read the transcript of this video and describe it", "Summarize this video", "What is this video about?", "Summary"])
+    func videoPageIsNeverScrolledThrough(_ q: String) async throws {
+        let v = "https://www.youtube.com/watch?v=-g2z2gm1_2s"
+        let p = ShakyPlanner([say("", a: act("moment", "read")), say("Here", done: true)]), s = ReadingScreen(FakeScreen([page(v)]))
+        var e = Engine(screen: s, decider: nil, planner: p, apps: apps, browsers: ["com.apple.Safari"], now: { "" }, approve: { _ in false }, report: { _ in })
+        e.moments = { _ in MomentResult(ok: true, "in=\(v)", text: "0:00 hello") }
+        e.caution = .vital
+        #expect(try await e.run(q).message == "Here")
+        #expect(s.read.isEmpty)
+        #expect(p.prompts.contains { $0.contains("0:00 hello") })
+    }
+    /// Without the model asking, a page is not scrolled, and a video page not even then.
+    @Test func onlyTheModelStartsReading() async throws {
+        func go(_ url: String, _ r: [String]) async throws -> (ReadingScreen, ShakyPlanner) {
+            let p = ShakyPlanner(r), s = ReadingScreen(FakeScreen([page(url)]))
+            var e = Engine(screen: s, decider: nil, planner: p, apps: apps, browsers: ["com.apple.Safari"], now: { "" }, approve: { _ in false }, report: { _ in })
+            e.caution = .vital
+            _ = try await e.run("Read this article"); return (s, p)
+        }
+        #expect(try await go("https://a.example/1", [say("Here", done: true)]).0.read.isEmpty)
+        let r = try await go("https://a.example/1", [say("", a: act("readpage")), say("Here", done: true)])
+        #expect(r.0.read == ["https://a.example/1"] && r.1.prompts.last?.contains("page \"Weight · 1.38 kg") == true)
+        // Also when it is sent together with done=true, the answer waits for the text.
+        #expect(try await go("https://a.example/1", [say("", done: true, a: act("readpage")), say("Here", done: true)]).0.read.count == 1)
+        let v = try await go("https://www.youtube.com/watch?v=-g2z2gm1_2s", [say("", a: act("readpage")), say("Here", done: true)])
+        #expect(v.0.read.isEmpty && v.1.prompts.last?.contains("Use moment with read") == true)
+        // The same page is not scrolled a second time.
+        #expect(try await go("https://a.example/1", [say("", a: act("readpage")), say("", a: act("readpage")), say("Here", done: true)]).0.read.count == 1)
+    }
+    /// Nor are the video pages opened in a long job.
+    @Test func videosInLongJobsAreNotScrolled() async throws {
+        let u = { (s: String) in say("", a: act("url", s)) }, v = "https://www.youtube.com/watch?v=-g2z2gm1_2s"
+        let p = ShakyPlanner([say("", a: act("long", "x")), u(v), u("https://a.example/1"), say("Here", done: true), say("Here", done: true)])
+        let s = ReadingScreen(FakeScreen([page("https://start.example/"), page(v), page("https://a.example/1")]))
+        var e = Engine(screen: s, decider: nil, planner: p, apps: apps, browsers: ["com.apple.Safari"], now: { "" }, approve: { _ in false }, report: { _ in })
+        e.caution = .vital
+        _ = try await e.run("Find and compare everything about these things")
+        #expect(!s.read.contains(v) && s.read.contains("https://a.example/1"))
+    }
+
     /// When a clip is wanted, pages are not read to the end and nothing pushes for it; after a change of mind they are read.
     @Test func thingsAreFoundWithoutReading() async throws {
         let u = { (s: String) in say("", a: act("url", s)) }

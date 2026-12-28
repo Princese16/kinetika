@@ -416,8 +416,8 @@ Screen. When thinking is needed, the service you chose gets your request, today'
 = Οθόνη. Όταν χρειάζεται σκέψη, η υπηρεσία που διάλεξες παίρνει το αίτημά σου, τα σημερινά αιτήματα και πού έγιναν (εφαρμογή, τίτλος παραθύρου, διεύθυνση), όσα θυμάται και το κείμενο με τα ονόματα των κουμπιών του μπροστινού παραθύρου – ακόμα και email ή μηνύματα που φαίνονται εκείνη τη στιγμή. Αν δεν φτάνει το κείμενο και το έχεις επιτρέψει, παίρνει και εικόνα της οθόνης.
 Free Google use. Google may use the sound, text and pictures it receives to improve its services, and people may review them. Don't work with anything confidential on a free key.
 = Δωρεάν Google. Η Google μπορεί να χρησιμοποιεί ήχο, κείμενο και εικόνες για να βελτιώνει τις υπηρεσίες της και μπορεί να τα δουν άνθρωποι. Μη δουλεύεις τίποτα εμπιστευτικό με δωρεάν κλειδί.
-Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you ask, and its photo goes to the same service.
-= Εικόνες. Η Kinetika δεν τις κρατά. Το Codex παίρνει την εικόνα σε προσωρινό αρχείο που διαγράφεται αμέσως μετά την απάντηση. Η κάμερα ανοίγει μόνο όταν το ζητήσεις και η φωτογραφία πάει στην ίδια υπηρεσία.
+Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you want to show something and turns off right after it, or 40 seconds after the last thing if you show several. Its photos go to the same service and are kept only in memory, for up to 10 minutes.
+= Εικόνες. Η Kinetika δεν τις κρατά. Το Codex παίρνει την εικόνα σε προσωρινό αρχείο που διαγράφεται αμέσως μετά την απάντηση. Η κάμερα ανοίγει μόνο όταν θέλεις να δείξεις κάτι και κλείνει αμέσως μετά, ή 40 δευτερόλεπτα μετά το τελευταίο πράγμα αν δείχνεις πολλά. Οι φωτογραφίες της πάνε στην ίδια υπηρεσία και μένουν μόνο στη μνήμη RAM, το πολύ 10 λεπτά.
 What stays on this Mac. Facts, rules, learned tasks (with the words you asked in), notes from the last search, token counts and a short list of errors are kept in Kinetika's settings file. Today's requests are kept only in memory. Keys are kept only in the Mac keychain. Kinetika has no server of its own, and nothing is sent to its makers.
 = Τι μένει σε αυτό το Mac. Στοιχεία, κανόνες, δουλειές που έμαθε (με τα λόγια σου), σημειώσεις της τελευταίας αναζήτησης, μετρήσεις token και μια σύντομη λίστα σφαλμάτων είναι στο αρχείο ρυθμίσεων της Kinetika. Τα σημερινά αιτήματα είναι μόνο στη μνήμη. Τα κλειδιά είναι μόνο στην κλειδοθήκη. Η Kinetika δεν έχει δικό της διακομιστή και δεν στέλνει τίποτα σε όσους την έφτιαξαν.
 Password fields and password apps are not read. But a picture of the screen shows everything that is on it at that moment.
@@ -1264,5 +1264,35 @@ The answer stays until the window changes
 = Η απάντηση μένει μέχρι να αλλάξει το παράθυρο
 It stays until you say “that's enough”
 = Μένει μέχρι να πεις «αρκεί»
+Read the page
+= Διάβασε τη σελίδα
+Turn the camera off
+= Κλείσε την κάμερα
+Show the next thing
+= Δείξε το επόμενο πράγμα
+I'm showing the camera the next thing
+= Δείχνω στην κάμερα το επόμενο πράγμα
+Showing it to the camera?|Yes|No, on screen
+= Το δείχνεις στην κάμερα;|Ναι|Όχι, στην οθόνη
+Remember the text on the screen for 10 minutes?|Yes|No
+= Να θυμάμαι το κείμενο της οθόνης για 10 λεπτά;|Ναι|Όχι
+Remember what was on the screen
+= Να θυμάται τι υπήρχε στην οθόνη
+Recall what was on the screen
+= Βρες τι υπήρχε στην οθόνη
+Stop remembering the screen
+= Μη θυμάσαι πια την οθόνη
+Forget what was on the screen
+= Ξέχνα τι υπήρχε στην οθόνη
+Recalling
+= Θυμάμαι
+Then you can ask about something you saw a moment ago. While Kinetika is on, the text of the front window is kept for 10 minutes, only in this Mac's memory and never on the disk. Password and sign-in windows and private browser windows are skipped. The service you chose gets only the parts that fit your question.
+= Έτσι μπορείς να ρωτήσεις για κάτι που είδες πριν από λίγο. Όσο η Kinetika είναι ανοιχτή, το κείμενο του μπροστινού παραθύρου κρατιέται για 10 λεπτά, μόνο στη μνήμη RAM αυτού του Mac και ποτέ στον δίσκο. Τα παράθυρα με κωδικούς ή σύνδεση και τα ιδιωτικά παράθυρα του προγράμματος περιήγησης παραλείπονται. Η υπηρεσία που διάλεξες παίρνει μόνο τα μέρη που ταιριάζουν στην ερώτησή σου.
+Several steps at once
+= Πολλά βήματα μαζί
+When the way is clear, Claude names several steps in one answer, and Kinetika checks the screen before each of them. This is faster. When off, it thinks after every step
+= Όταν ο δρόμος είναι ξεκάθαρος, το Claude λέει πολλά βήματα σε μία απάντηση και η Kinetika κοιτάζει την οθόνη πριν από κάθε ένα. Έτσι είναι πιο γρήγορα. Αν είναι κλειστό, σκέφτεται μετά από κάθε βήμα
+Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
+= Βίντεο. Για να διαβάσει τι λέγεται σε ένα βίντεο του YouTube, η Kinetika ανοίγει τη σελίδα του ακόμη μία φορά στο παρασκήνιο, χωρίς τον λογαριασμό σου, χωρίς ήχο και εικόνα.
 """#
 }

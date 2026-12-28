@@ -30,6 +30,18 @@ extension AppModel {
             toast(new.promise, icon: "eye", for: 4)
             return nil
         case .mytext(let t): return change(t)
+        case .seen(let w):
+            switch w {
+            case .on:
+                // It concerns everything the user looks at, so they confirm it themselves.
+                guard !screenMemory else { return nil }
+                guard let q = Question(L("Remember the text on the screen for 10 minutes?|Yes|No")), let a = await put(q), a == q.options.first || [.yes, .unsure].contains(Consent.judge(a, what: "")) else { return "It stays off: the user did not agree." }
+                screenMemory = true
+            case .off: screenMemory = false
+            case .forget: await ScreenMemory.shared.forget()
+            case .find: return "Send it alone."
+            }
+            return nil
         case .follow(let app):
             guard let p = await Feeds.shared.place(app) else { return Self.unread(app ?? "the front app") }
             if !following.contains(p) { following = Array(([p] + following).prefix(3)) }

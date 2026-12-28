@@ -67,6 +67,34 @@ extension AXScreen {
         return await press(opening: e, pid: pid)
     }
 
+    /// How far the page is scrolled: the bar at its side and where the page begins.
+    private static func scrolled(_ pid: pid_t) -> (bar: AXUIElement?, top: CGFloat)? {
+        guard let web = web(pid), let f = AX.frame(web) else { return nil }
+        var at = AX.element(web, kAXParentAttribute), bar: AXUIElement?
+        for _ in 0..<4 { guard let x = at else { break }; if let b = AX.element(x, kAXVerticalScrollBarAttribute) { bar = b; break }; at = AX.element(x, kAXParentAttribute) }
+        return (bar, f.minY)
+    }
+    /// Presses a button of the page without bringing it into view: the video stays where it was. If the page jumps by itself, it is put back at once.
+    private func quietly(_ e: AXUIElement, _ pid: pid_t) async -> Bool {
+        let was = Self.scrolled(pid), t0 = Date()
+        guard AX.actions(e).contains(kAXPressAction) || (AX.frame(e)?.height ?? 0) < 1 else { return false }
+        let ok = [.success, .cannotComplete].contains(AXUIElementPerformAction(e, kAXPressAction as CFString))
+        guard let was else { return ok }
+        while Date().timeIntervalSince(t0) < 0.6, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(30))
+            // The user is scrolling: leave it alone.
+            if CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .scrollWheel) < Date().timeIntervalSince(t0) { return ok }
+            guard let now = Self.scrolled(pid), abs(now.top - was.top) > 1 else { continue }
+            Self.trace?("the page jumped by \(Int(now.top - was.top)), putting it back")
+            if let b = now.bar, let h = Self.web(pid).flatMap(AX.frame)?.height, let v = AX.element(b, kAXParentAttribute).flatMap(AX.frame)?.height, h > v {
+                AXUIElementSetAttributeValue(b, kAXValueAttribute as CFString, NSNumber(value: Double(((AX.frame(b)?.minY ?? 0) - was.top) / (h - v))))
+            }
+        }
+        return ok
+    }
+    /// For checks: where the page begins, to see whether it moved.
+    public static func playerTop(_ pid: pid_t) -> Int? { scrolled(pid).map { Int($0.top) } }
+
     /// For checks: what the page tells other apps about itself.
     public static func dump(_ pid: pid_t) -> [String] {
         guard let w = web(pid) else { return ["no page"] }
@@ -84,8 +112,9 @@ extension AXScreen {
     func here() -> String? { NSWorkspace.shared.frontmostApplication.flatMap { Self.window($0.processIdentifier) }.flatMap { MomentJob.video(Self.address(of: $0)) } }
 
     struct Watch { var transcript: Transcript, url: String, why = "" }
-    /// The transcript of the video in front. Opens its panel if needed.
-    func watch(again: Bool = true) async -> (Watch?, String) {
+    /// The transcript of the video in front. Opens its panel if needed and closes it after reading, without moving the page.
+    /// `leave`: the panel stays, because one of its rows may be pressed soon.
+    func watch(again: Bool = true, leave: Bool = true) async -> (Watch?, String) {
         guard AXIsProcessTrusted(), let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier, browserIDs.contains(id) else { return (nil, "No browser is in front.") }
         let pid = app.processIdentifier
         // A window that has just opened has no address yet.
@@ -95,7 +124,7 @@ extension AXScreen {
         let title = (AX.string(w, kAXTitleAttribute) ?? "").replacingOccurrences(of: #"^\(\d+\) | - YouTube.*$"#, with: "", options: .regularExpression)
         // A page that is loading is replaced by a new one, so the present one is taken every time.
         func panel() -> Panel? { Self.web(pid).flatMap(Self.panel) }
-        var p = panel()
+        var p = panel(), widened = false
         if p?.lines.isEmpty ?? true {
             // The button hides behind "...more" in the description.
             var open = false
@@ -123,21 +152,30 @@ extension AXScreen {
             }) { b = x }
             if !b.title, b.show == nil { return (nil, "The page did not load in time. Try once more.") }
             if b.show == nil, let m = b.more {
-                _ = await tapped(m, L("Opening the description"), pid)
+                widened = await quietly(m, pid)
                 b.show = await until(2.5) { buttons().show }
+                if b.show == nil, !open { _ = await tapped(m, L("Opening the description"), pid); b.show = await until(2.5) { buttons().show } }
             }
             guard let s = b.show else {
                 // While an ad is playing the page may not be complete yet: then it is looked at once more after the ad.
-                if again, let web = Self.web(pid), Self.isAd(web) { await adOver(pid); return await watch(again: false) }
+                if again, let web = Self.web(pid), Self.isAd(web) { await adOver(pid); return await watch(again: false, leave: leave) }
                 return (nil, Self.noTranscript)
             }
-            _ = await tapped(s, L("Opening the transcript"), pid)
             // Waits until no more rows appear.
-            var count = 0
-            p = await until(6) { let q = panel(), n = q?.lines.count ?? 0; defer { count = n }; return n > 0 && n == count ? q : nil }
+            func filled(_ s: Double) async -> Panel? { var count = 0; return await until(s) { let q = panel(), n = q?.lines.count ?? 0; defer { count = n }; return n > 0 && n == count ? q : nil } }
+            _ = await quietly(s, pid)
+            p = await filled(6)
+            // The quiet press did nothing: then like a person, in view.
+            if p == nil, let s = buttons().show { _ = await tapped(s, L("Opening the transcript"), pid); p = await filled(6) }
+            if widened {
+                var less: AXUIElement?
+                if let web = Self.web(pid) { Self.walk(web, 1.5) { e, role, t in if role == kAXButtonRole, Tube.isLess(t) { less = e; return false }; return true } }
+                if let less { _ = await quietly(less, pid) }
+            }
         }
         guard let p, !p.lines.isEmpty else { return (nil, "The transcript of this video did not open.") }
         spots = (url, p.spots, p.close, p.loose)
+        if !leave { if let c = p.close { _ = await quietly(c, pid) }; spots = nil }
         let last = p.lines.last?.at ?? 0
         return (Watch(transcript: Transcript(title: title, lines: Transcript.join(p.lines), length: max(last, Self.web(pid).flatMap(Self.length) ?? 0)), url: url), "")
     }
@@ -219,21 +257,65 @@ extension AXScreen {
         return false
     }
 
+    private static func bar(_ web: AXUIElement) -> (e: AXUIElement, frame: CGRect, now: Double, length: Double)? {
+        var out: (AXUIElement, CGRect, Double, Double)?
+        walk(web, 1) { e, role, t in
+            if role == kAXSliderRole, let n = AX.raw(e, kAXValueAttribute) as? NSNumber, let m = AX.raw(e, kAXMaxValueAttribute) as? NSNumber, m.doubleValue > 5, let f = AX.frame(e), f.width > 200 { out = (e, f, n.doubleValue, m.doubleValue); return false }
+            return true
+        }
+        return out
+    }
+    /// Clicks the bar of the player like a person: the page is not loaded again and does not jump.
+    private func slide(to t: Double, _ pid: pid_t) async -> Bool {
+        await adOver(pid)
+        guard var b = Self.web(pid).flatMap(Self.bar), b.length > t, let w = Self.window(pid).flatMap(AX.frame) else { return false }
+        // The player is scrolled out of sight, and the user wants to see the place: show it.
+        if !w.insetBy(dx: 4, dy: 60).contains(CGPoint(x: b.frame.midX, y: b.frame.midY)) {
+            AXUIElementPerformAction(b.e, "AXScrollToVisible" as CFString); try? await Task.sleep(for: .milliseconds(350))
+            guard let again = Self.web(pid).flatMap(Self.bar), w.contains(CGPoint(x: again.frame.midX, y: again.frame.midY)) else { return false }
+            b = again
+        }
+        let was = b.now, p = CGPoint(x: b.frame.minX + b.frame.width * t / b.length, y: b.frame.midY), rough = max(6, 3 * b.length / b.frame.width)
+        await point(Cue(text: Clock.text(t), at: p, taps: true))
+        for k in (0..<6).reversed() { _ = Hand.shared.hover(CGPoint(x: p.x + Double(k) * 4, y: p.y - Double(k) * 5), pid: pid); try? await Task.sleep(for: .milliseconds(25)) }
+        var x = p.x, seen = was, near = false
+        for k in 0..<3 {
+            guard await mouse(CGPoint(x: x, y: p.y), pid: pid) == .done else { return false }
+            guard let n = await until(1.5, { Self.web(pid).flatMap(Self.bar).flatMap { abs($0.now - seen) > 0.4 || abs(seen - t) < rough ? $0.now : nil } }) else { Self.trace?("the bar did not answer: \(seen)"); return false }
+            Self.trace?("bar \(k): \(n), wanted \(t)")
+            near = abs(n - t) < rough
+            if near { break }
+            // Chapters divide the bar unevenly: the second time it aims by how far it was off.
+            x = min(max(x + (t - n) * b.frame.width / b.length, b.frame.minX + 1), b.frame.maxX - 1); seen = n
+        }
+        guard near else { return false }
+        await stopVideo(pid, wait: 0.5)
+        // In a long video one point is several seconds: the rest is put right with the small steps of the bar.
+        for _ in 0..<16 {
+            guard let n = Self.web(pid).flatMap(Self.bar) else { break }
+            Self.trace?("bar: \(n.now), wanted \(t)")
+            guard n.now > t + 1.5 || n.now < t - 4, AXUIElementPerformAction(n.e, (n.now > t ? kAXDecrementAction : kAXIncrementAction) as CFString) == .success else { break }
+            guard await until(0.6, { Self.web(pid).flatMap(Self.bar).flatMap { abs($0.now - n.now) > 0.5 ? true : nil } }) != nil else { break }
+        }
+        return true
+    }
+
     /// Turns the video to the given time and pauses it. Returns the reason if it failed.
     func turn(to t: Double, page: String?) async -> String? {
         guard let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier, browserIDs.contains(id) else { return "No browser is in front." }
         let pid = app.processIdentifier, here = Self.window(pid).flatMap { MomentJob.video(Self.address(of: $0)) }, target = page.flatMap(MomentJob.video) ?? here
         guard let target else { return "The page in front is not a YouTube video." }
         let start = max(0, t.rounded(.down))
+        if target == here, await slide(to: start, pid) { return nil }
         if target == here, let web = Self.web(pid) {
             // Pressing a row of the transcript turns the video without loading the page again.
             if spots?.url == target, let end = spots?.all.last?.0, (Self.length(web) ?? end) + 8 < end { await ad(pid, 45) { Self.length($0).map { $0 + 8 >= end } ?? false } }
             if spots?.url == target, let s = spots?.all.last(where: { $0.0 <= start + 0.5 }), let loose = spots?.loose {
-                AXUIElementPerformAction(s.1, "AXScrollToVisible" as CFString)
-                if let f = AX.frame(s.1) { await point(Cue(text: Clock.text(t), at: CGPoint(x: f.midX, y: f.midY), taps: true)) }
-                if await press(opening: s.1, pid: pid), await until(1.6, { Self.time(web).flatMap { abs($0.now - s.0) < (loose ? 45 : 4) ? true : nil } }) != nil {
+                // The row is pressed without looking for it on the screen, so that the video does not move.
+                await point(Cue(text: Clock.text(t)))
+                if await quietly(s.1, pid), await until(1.6, { Self.time(web).flatMap { abs($0.now - s.0) < (loose ? 45 : 4) ? true : nil } }) != nil {
                     await stopVideo(pid, wait: 0.6)
-                    if let c = spots?.close { AXUIElementPerformAction(c, kAXPressAction as CFString) }
+                    if let c = spots?.close { _ = await quietly(c, pid) }
                     return nil
                 }
             }
@@ -322,18 +404,19 @@ extension AXScreen {
             return CGRect(x: min(max(x - W / 2, f.minX - 12), f.maxX + 12 - W), y: f.minY - 226, width: W, height: H)
         }
         func spot(_ t: Double, up: Double = 0) -> CGPoint { CGPoint(x: f.minX + f.width * t / length, y: f.midY - up) }
+        var far = !(Hand.mouse.map(wf.contains) ?? false), touched = false
         /// The page does not feel one sudden jump, so there is one more small move before the place.
         func over(_ t: Double) -> Bool {
             let p = spot(t)
-            _ = Hand.shared.hover(CGPoint(x: p.x > f.midX ? p.x - 3 : p.x + 3, y: p.y), pid: pid); usleep(12_000)
-            return Hand.shared.hover(p, pid: pid)
+            _ = Hand.shared.hover(CGPoint(x: p.x > f.midX ? p.x - 3 : p.x + 3, y: p.y), pid: pid, far: far); usleep(12_000)
+            return Hand.shared.hover(p, pid: pid, far: far)
         }
         /// Glides into the bar from above and along it, like a human hand.
         func glide(_ t: Double) async -> Bool {
             let back = t > length / 2 ? -1.0 : 1.0
             for k in 0..<14 {
                 let p = spot(t), left = Double(13 - k)
-                guard Hand.shared.hover(CGPoint(x: p.x + back * 5 * left, y: p.y - max(0, left - 7) * 7), pid: pid) else { return false }
+                guard Hand.shared.hover(CGPoint(x: p.x + back * 5 * left, y: p.y - max(0, left - 7) * 7), pid: pid, far: far) else { return false }
                 try? await Task.sleep(for: .milliseconds(35))
             }
             return true
@@ -353,6 +436,7 @@ extension AXScreen {
         // Whether the frame really appears: the picture in that place has to change.
         var shown = false
         for _ in 0..<3 where !shown {
+            if far, !touched { touched = Hand.shared.touch(CGPoint(x: f.midX, y: f.minY - 70), away: CGPoint(x: wf.midX, y: wf.minY + 6), pid: pid); try? await Task.sleep(for: .milliseconds(60)) }
             guard let t = times.first, await glide(length * (t > length / 2 ? 0.03 : 0.97)) else { return ([], length, "The bar of the player is covered.") }
             try? await Task.sleep(for: .milliseconds(500))
             let before = await take(place(t))
@@ -361,7 +445,8 @@ extension AXScreen {
             if let before, let after { Self.raw?(-2, before); Self.raw?(-1, after) } else { Self.trace?("no photo \(before == nil) \(after == nil)") }
             if let b = before, let a = after { shown = Self.differ(a, b) > 4; Self.trace?("difference \(Self.differ(a, b))") }
             if !shown, Self.web(pid).map(Self.isAd) == true { break }
-            if !shown { await begin(); await stopVideo(pid) }
+            // The mouse may be over the browser but on another window above it: then the other way is tried.
+            if !shown { far.toggle(); await begin(); await stopVideo(pid) }
         }
         // An ad may have started after the first check, or be paused: its end is waited for, and everything starts again.
         if !shown, tries > 1, let web = Self.web(pid) {

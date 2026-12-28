@@ -70,12 +70,12 @@ public actor ClaudePlanner {
 
     public static func arguments(system: String, pick: ModelPick) -> [String] {
         ["-p", "--model", pick.model] + (pick.effort.isEmpty ? [] : ["--effort", pick.effort]) + ["--tools", "", "--strict-mcp-config", "--setting-sources", "",
-         "--disable-slash-commands", "--no-session-persistence", "--system-prompt", system,
+         "--disable-slash-commands", "--no-session-persistence", "--system-prompt", pick.whole(system),
          "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages"]
     }
 
     private func take(_ system: String, _ pick: ModelPick) throws -> LineProcess {
-        if let r = ready, r.pick == pick, r.system == system, r.process.running { ready = nil; return r.process }
+        if let r = ready, r.pick.key == pick.key, r.system == system, r.process.running { ready = nil; return r.process }
         guard let path = Self.locate() else { throw ModelError.notInstalled("Claude Code") }
         return try LineProcess(path, Self.arguments(system: system, pick: pick))
     }
@@ -83,7 +83,7 @@ public actor ClaudePlanner {
     /// Keeps one started process waiting for the next request: that saves waiting for the start.
     public func warmUp(system: String, pick: ModelPick) {
         guard warm, api == nil else { return }
-        if let r = ready, r.pick == pick, r.system == system, r.process.running { return }
+        if let r = ready, r.pick.key == pick.key, r.system == system, r.process.running { return }
         ready?.process.stop()
         ready = nil
         if let p = try? take(system, pick) { ready = (pick, system, p) }
@@ -92,6 +92,12 @@ public actor ClaudePlanner {
     public func shutdown() { ready?.process.stop(); ready = nil; forget() }
     /// Conversations are ended: the next request will start anew.
     public func forget() { for t in talks.values { t.process.stop() }; talks = [:]; threads = [:] }
+    /// The conversation of this request is no longer good: the next request starts a new one.
+    public func drop(_ run: UUID) {
+        for (k, t) in talks where t.brief.run == run { t.process.stop(); talks[k] = nil }
+        for (k, t) in threads where t.brief.run == run { threads[k] = nil }
+    }
+    public nonisolated var isPaidByUse: Bool { api != nil }
     private func tidy() {
         for (k, t) in threads where Date().timeIntervalSince(t.at) > TalkLimit.idle { threads[k] = nil }
         for (k, t) in talks where Date().timeIntervalSince(t.at) > TalkLimit.idle { t.process.stop(); talks[k] = nil } }
@@ -101,11 +107,12 @@ public actor ClaudePlanner {
         if let api { return try await follow(api, system: system, brief: brief, image: image, pick: pick, partial: partial) }
         let begun = Flagged()
         let heard: @Sendable (String) -> Void = { begun.raise(); partial($0) }
-        let key = pick.rawValue + "|" + brief.place
+        let key = pick.key + "|" + brief.place
         if let t = talks.removeValue(forKey: key) {
             if t.process.running, t.system == system, Date().timeIntervalSince(t.at) < TalkLimit.idle, t.size < TalkLimit.size, let more = brief.after(t.brief) ?? (t.size < TalkLimit.short ? brief.anew(t.brief) : nil) {
                 do {
                     let (r, size) = try await turn(t.process, prompt: more, image: image, pick: pick, again: true, partial: heard)
+                    try Task.checkCancellation()
                     keep(Talk(process: t.process, system: system, brief: brief, size: size, at: Date()), for: key)
                     return r
                 } catch {
@@ -120,6 +127,7 @@ public actor ClaudePlanner {
             // The next process is prepared now: if a new start is needed, there will be no wait.
             warmUp(system: system, pick: pick)
             let (r, size) = try await answer
+            try Task.checkCancellation()
             keep(Talk(process: p, system: system, brief: brief, size: size, at: Date()), for: key)
             return r
         } catch { p.stop(); throw error }
@@ -140,9 +148,9 @@ public actor ClaudePlanner {
     private static let pictures = 12_000_000
 
     private func follow(_ api: ClaudeAPI, system: String, brief: Brief, image: Data?, pick: ModelPick, partial: @escaping @Sendable (String) -> Void) async throws -> String {
-        let key = pick.rawValue + "|" + brief.place, begun = Flagged()
+        let key = pick.key + "|" + brief.place, begun = Flagged()
         func go(_ turns: [ClaudeTurn], again: Bool) async throws -> String {
-            let a = try await withTimeout(pick.patience) { try await api.send(model: pick.model, effort: pick.effort, system: system, turns: turns, again: again) { begun.raise(); partial($0) } }
+            let a = try await withTimeout(pick.patience) { try await api.send(model: pick.model, effort: pick.effort, system: pick.whole(system), turns: turns, again: again) { begun.raise(); partial($0) } }
             // The thinking parts are not kept: to continue, what was said is enough.
             if !a.text.isEmpty { keep(Thread(system: system, turns: turns + [ClaudeTurn(user: false, text: a.text)], brief: brief, size: a.used?.total ?? 0, at: Date()), for: key) }
             return a.text
@@ -165,7 +173,7 @@ public actor ClaudePlanner {
 
     public func ask(system: String, prompt: String, image: Data?, pick: ModelPick, partial: @escaping @Sendable (String) -> Void = { _ in }) async throws -> String {
         if let api {
-            return try await withTimeout(pick.patience) { try await api.send(model: pick.model, effort: pick.effort, system: system, turns: [ClaudeTurn(user: true, text: prompt, image: image)], partial: partial).text }
+            return try await withTimeout(pick.patience) { try await api.send(model: pick.model, effort: pick.effort, system: pick.whole(system), turns: [ClaudeTurn(user: true, text: prompt, image: image)], partial: partial).text }
         }
         let p = try take(system, pick)
         defer { p.stop() }

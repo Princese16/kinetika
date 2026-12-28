@@ -416,8 +416,8 @@ Screen. When thinking is needed, the service you chose gets your request, today'
 = 画面。考える必要があるとき、選んだサービスに、あなたの依頼、今日の依頼とその場所（アプリ、ウインドウのタイトル、アドレス）、覚えていること、手前のウインドウの文字とボタン名が送られます。そのとき見えているメールやメッセージも含まれます。文字だけでは足りず、画面を見ることを許可している場合は、画面の画像も送られます。
 Free Google use. Google may use the sound, text and pictures it receives to improve its services, and people may review them. Don't work with anything confidential on a free key.
 = Googleの無料利用。Googleは受け取った音声、文字、画像をサービスの改善に使うことがあり、人が確認することもあります。無料のキーでは機密の内容を扱わないでください。
-Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you ask, and its photo goes to the same service.
-= 画像。Kinetikaは画像を保存しません。Codexには一時ファイルで渡し、返事の後すぐに削除します。カメラは頼んだときだけオンになり、写真は同じサービスに送られます。
+Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you want to show something and turns off right after it, or 40 seconds after the last thing if you show several. Its photos go to the same service and are kept only in memory, for up to 10 minutes.
+= 画像。Kinetikaは画像を保存しません。Codexには一時ファイルで渡し、返事の後すぐに削除します。カメラは何かを見せたいときだけオンになり、終わるとすぐにオフになります。続けて見せるときは、最後の物から40秒後にオフになります。写真は同じサービスに送られ、メモリ上に最長10分だけ残ります。
 What stays on this Mac. Facts, rules, learned tasks (with the words you asked in), notes from the last search, token counts and a short list of errors are kept in Kinetika's settings file. Today's requests are kept only in memory. Keys are kept only in the Mac keychain. Kinetika has no server of its own, and nothing is sent to its makers.
 = このMacに残るもの。覚えたこと、ルール、覚えた作業（頼んだときの言葉も）、前回の検索のメモ、トークン数、短いエラーの一覧は、Kinetikaの設定ファイルに保存されます。今日の依頼はメモリにだけ残ります。キーはMacのキーチェーンにだけ保存されます。Kinetikaに独自のサーバーはなく、作者には何も送られません。
 Password fields and password apps are not read. But a picture of the screen shows everything that is on it at that moment.
@@ -1272,5 +1272,35 @@ The answer stays until the window changes
 = ウィンドウが変わるまで回答が残る
 It stays until you say “that's enough”
 = 「もういいよ」と言うまで残します
+Read the page
+= ページを読む
+Turn the camera off
+= カメラをオフにする
+Show the next thing
+= 次の物を見せてください
+I'm showing the camera the next thing
+= 次の物をカメラに見せています
+Showing it to the camera?|Yes|No, on screen
+= カメラに見せていますか？|はい|いいえ、画面です
+Remember the text on the screen for 10 minutes?|Yes|No
+= 画面の文字を10分間覚えておきますか？|はい|いいえ
+Remember what was on the screen
+= 画面にあったものを覚えておく
+Recall what was on the screen
+= 画面にあったものを探す
+Stop remembering the screen
+= 画面を覚えるのをやめる
+Forget what was on the screen
+= 画面にあったものを忘れる
+Recalling
+= 思い出しています
+Then you can ask about something you saw a moment ago. While Kinetika is on, the text of the front window is kept for 10 minutes, only in this Mac's memory and never on the disk. Password and sign-in windows and private browser windows are skipped. The service you chose gets only the parts that fit your question.
+= 少し前に見たものについて質問できるようになります。Kinetikaがオンの間、手前のウインドウの文字を10分間だけ、このMacのメモリ上に保持します。ディスクには決して保存しません。パスワードやログインのウインドウと、ブラウザのプライベートウインドウは読みません。選んだサービスに送られるのは、質問に関係する部分だけです。
+Several steps at once
+= 複数の手順をまとめて
+When the way is clear, Claude names several steps in one answer, and Kinetika checks the screen before each of them. This is faster. When off, it thinks after every step
+= やり方がはっきりしているとき、Claudeは1回の返事で複数の手順を示し、Kinetikaは手順ごとに画面を確認します。そのほうが速くなります。オフにすると、1手順ごとに考えます
+Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
+= 動画。YouTube動画の話の内容を読むために、Kinetikaはそのページをバックグラウンドでもう一度開きます。あなたのアカウントは使わず、音も映像も出しません。
 """#
 }

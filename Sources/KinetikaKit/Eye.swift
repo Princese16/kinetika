@@ -3,7 +3,7 @@ import AppKit
 import CoreImage
 import KinetikaCore
 
-/// The camera: turned on only to show one object and turned off at once. The picture is kept only in memory.
+/// The camera: turned on only to show something and turned off right after it, or when nothing new is shown for a while. The pictures are kept only in memory.
 @MainActor public final class Eye {
     public let session = AVCaptureSession()
     /// How much longer to hold still: 0…1.
@@ -30,6 +30,10 @@ import KinetikaCore
             ?? AVCaptureDevice.DiscoverySession(deviceTypes: [.external], mediaType: .video, position: .unspecified).devices.first ?? AVCaptureDevice.default(for: .video)
     }
 
+    /// For checks without a real camera: the frames are given by hand.
+    public func pretend() { let s = Sink { [weak self] p, ready in Task { @MainActor in self?.saw(p, ready) } }; sink = s; isOpen = true }
+    public func feed(_ p: CVPixelBuffer) { sink?.take(p) }
+
     /// nil: the camera works.
     public func open() -> String? {
         guard !isOpen else { return "The camera is already open." }
@@ -50,27 +54,43 @@ import KinetikaCore
         return nil
     }
 
-    /// Waits until the object is shown and does not move. nil: cancelled or timed out.
-    public func wait(_ seconds: Double = 40) async -> CGImage? {
-        await withCheckedContinuation { k in
+    /// The camera stayed on and waits for the next thing.
+    public private(set) var stays = false
+    public var isWaiting: Bool { done != nil }
+    /// A new thing was shown while it was waiting.
+    public var next: (CGImage) -> Void = { _ in }
+
+    /// Waits until the object is shown and does not move. nil: cancelled or timed out. `stay`: it does not turn off after the photo.
+    public func wait(_ seconds: Double = 40, stay: Bool = false) async -> CGImage? {
+        if stays { sink?.loosen() }
+        stays = stay
+        return await withCheckedContinuation { k in
             done = k
             limit = Task { try? await Task.sleep(for: .seconds(seconds)); if !Task.isCancelled { finish(nil) } }
         }
     }
-    public func shoot() { guard isOpen, let i = sink?.image() else { return }; finish(i) }
+    public func shoot() {
+        guard isOpen, let i = sink?.image() else { return }
+        if done == nil, stays { sink?.rearm(); next(i) } else { finish(i) }
+    }
     public func cancel() { finish(nil) }
 
-    private func saw(_ p: Double, _ ready: Bool) { guard done != nil else { return }; progress(p); if ready { shoot() } }
+    private func saw(_ p: Double, _ ready: Bool) {
+        guard isOpen, done != nil || stays else { return }
+        progress(p)
+        guard ready else { return }
+        if done != nil { shoot() } else if let i = sink?.image() { sink?.rearm(); next(i) }
+    }
     private func finish(_ i: CGImage?) {
         limit?.cancel()
         let k = done
         done = nil
-        close()
+        if stays, i != nil { sink?.rearm() } else { close() }
         k?.resume(returning: i)
     }
     public func close() {
         guard isOpen else { return }
-        isOpen = false
+        isOpen = false; stays = false
         let x = session
         sink?.queue.async { x.stopRunning() }
         sink = nil
@@ -82,6 +102,23 @@ import KinetikaCore
         guard let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
         c.interpolationQuality = .high
         c.draw(i, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return c.makeImage().flatMap { NSBitmapImageRep(cgImage: $0).representation(using: .jpeg, properties: [.compressionFactor: 0.82]) }
+    }
+
+    /// Several photos in one picture, numbered in the order they were shown.
+    public static func sheet(_ all: [Data]) -> Data? {
+        let got = all.compactMap { NSBitmapImageRep(data: $0)?.cgImage }
+        guard let f = got.first else { return nil }
+        let cols = got.count < 2 ? 1 : got.count > 4 ? 3 : 2, rows = (got.count + cols - 1) / cols, w = 1568 / cols, h = w * f.height / max(1, f.width)
+        guard let c = CGContext(data: nil, width: w * cols, height: h * rows, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        c.interpolationQuality = .high
+        NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        for (k, i) in got.enumerated() {
+            let r = CGRect(x: k % cols * w, y: (rows - 1 - k / cols) * h, width: w, height: h), z = min(r.width / Double(i.width), r.height / Double(i.height))
+            c.draw(i, in: CGRect(x: r.midX - Double(i.width) * z / 2, y: r.midY - Double(i.height) * z / 2, width: Double(i.width) * z, height: Double(i.height) * z))
+            NSAttributedString(string: " \(k + 1) ", attributes: [.font: NSFont.boldSystemFont(ofSize: 34), .foregroundColor: NSColor.white, .backgroundColor: NSColor.black]).draw(at: CGPoint(x: r.minX + 10, y: r.maxY - 52))
+        }
         return c.makeImage().flatMap { NSBitmapImageRep(cgImage: $0).representation(using: .jpeg, properties: [.compressionFactor: 0.82]) }
     }
 
@@ -104,14 +141,19 @@ import KinetikaCore
         init(_ t: @escaping @Sendable (Double, Bool) -> Void) { told = t }
 
         func captureOutput(_ o: AVCaptureOutput, didOutput b: CMSampleBuffer, from c: AVCaptureConnection) {
-            guard let p = CMSampleBufferGetImageBuffer(b) else { return }
+            if let p = CMSampleBufferGetImageBuffer(b) { take(p) }
+        }
+        func take(_ p: CVPixelBuffer) {
             lock.withLock { buffer = p }
             let t = CACurrentMediaTime()
             guard t - last > 0.1 else { return }
             last = t
-            let ready = steady.step(small(p), at: t)
-            told(steady.progress, ready)
+            let x = small(p)
+            let (ready, done) = lock.withLock { (steady.step(x, at: t), steady.progress) }
+            told(done, ready)
         }
+        func rearm() { lock.withLock { steady.rearm() } }
+        func loosen() { lock.withLock { steady.loosen() } }
         /// 32 × 18 grey points: that is enough to notice movement.
         private func small(_ p: CVPixelBuffer) -> [UInt8] {
             let i = CIImage(cvPixelBuffer: p), w = 32, h = 18

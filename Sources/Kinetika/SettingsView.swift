@@ -104,6 +104,10 @@ struct SettingsView: View {
                     Button(L("Add"), action: addFact).disabled(fact.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 if factRefused { Text(L("I don't remember passwords, cards or ID numbers.")).font(.callout).foregroundStyle(.secondary) }
+                Toggle(isOn: $model.screenMemory) {
+                    Text(L("Remember what was on the screen"))
+                    Text(L("Then you can ask about something you saw a moment ago. While Kinetika is on, the text of the front window is kept for 10 minutes, only in this Mac's memory and never on the disk. Password and sign-in windows and private browser windows are skipped. The service you chose gets only the parts that fit your question."))
+                }
                 HStack {
                     Text(L("Today's requests: \(model.past.count)"))
                     Spacer()
@@ -183,7 +187,8 @@ struct SettingsView: View {
         L("Voice. Without a Google key your voice is recognised on this Mac and not sent anywhere. With the more accurate voice turned on, your speech is sent to Google while Kinetika is listening."),
         L("Screen. When thinking is needed, the service you chose gets your request, today's requests and where they happened (app, window title, address), remembered facts, and the text and button names of the front window – including e-mails or messages that are visible then. When text is not enough and you allowed Kinetika to see the screen, it also gets a picture of the screen."),
         L("Free Google use. Google may use the sound, text and pictures it receives to improve its services, and people may review them. Don't work with anything confidential on a free key."),
-        L("Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you ask, and its photo goes to the same service."),
+        L("Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you want to show something and turns off right after it, or 40 seconds after the last thing if you show several. Its photos go to the same service and are kept only in memory, for up to 10 minutes."),
+        L("Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture."),
         L("What stays on this Mac. Facts, rules, learned tasks (with the words you asked in), notes from the last search, token counts and a short list of errors are kept in Kinetika's settings file. Today's requests are kept only in memory. Keys are kept only in the Mac keychain. Kinetika has no server of its own, and nothing is sent to its makers."),
         L("Password fields and password apps are not read. But a picture of the screen shows everything that is on it at that moment."),
     ] }

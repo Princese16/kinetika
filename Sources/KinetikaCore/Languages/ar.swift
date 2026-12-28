@@ -416,8 +416,8 @@ Screen. When thinking is needed, the service you chose gets your request, today'
 = الشاشة. عند الحاجة إلى التفكير، تتلقى الخدمة التي اخترتها طلبك وطلبات اليوم وأماكنها (التطبيق وعنوان النافذة والعنوان) والمعلومات المحفوظة ونص النافذة الأمامية وأسماء أزرارها، بما في ذلك الرسائل الظاهرة في تلك اللحظة. وإن لم يكفِ النص وسمحت بذلك، تتلقى أيضًا صورة للشاشة.
 Free Google use. Google may use the sound, text and pictures it receives to improve its services, and people may review them. Don't work with anything confidential on a free key.
 = Google المجانية. قد تستخدم Google الصوت والنص والصور لتحسين خدماتها، وقد يطّلع عليها أشخاص. لا تعمل على أي شيء سري بمفتاح مجاني.
-Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you ask, and its photo goes to the same service.
-= الصور. لا تحتفظ بها Kinetika. يتلقى Codex الصورة في ملف مؤقت يُحذف فور الرد. لا تعمل الكاميرا إلا عندما تطلب، وتذهب الصورة إلى الخدمة نفسها.
+Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you want to show something and turns off right after it, or 40 seconds after the last thing if you show several. Its photos go to the same service and are kept only in memory, for up to 10 minutes.
+= الصور. لا تحتفظ بها Kinetika. يتلقى Codex الصورة في ملف مؤقت يُحذف فور الرد. لا تعمل الكاميرا إلا عندما تريد إظهار شيء، وتتوقف بعده مباشرة، أو بعد 40 ثانية من آخر شيء إن أظهرت عدة أشياء. تذهب صورها إلى الخدمة نفسها وتبقى في الذاكرة المؤقتة فقط، لمدة 10 دقائق على الأكثر.
 What stays on this Mac. Facts, rules, learned tasks (with the words you asked in), notes from the last search, token counts and a short list of errors are kept in Kinetika's settings file. Today's requests are kept only in memory. Keys are kept only in the Mac keychain. Kinetika has no server of its own, and nothing is sent to its makers.
 = ما يبقى على هذا الـ Mac. المعلومات والقواعد والأعمال المتعلَّمة (بكلماتك) وملاحظات آخر بحث وعدد الرموز وقائمة قصيرة بالأخطاء موجودة في ملف إعدادات Kinetika. طلبات اليوم في الذاكرة فقط. المفاتيح في سلسلة المفاتيح فقط. ليس لـ Kinetika خادم خاص، ولا ترسل شيئًا إلى صانعيها.
 Password fields and password apps are not read. But a picture of the screen shows everything that is on it at that moment.
@@ -1272,5 +1272,35 @@ The answer stays until the window changes
 = تبقى الإجابة حتى تتغير النافذة
 It stays until you say “that's enough”
 = يبقى حتى تقول «يكفي»
+Read the page
+= قراءة الصفحة
+Turn the camera off
+= إيقاف الكاميرا
+Show the next thing
+= أرِ الشيء التالي
+I'm showing the camera the next thing
+= أُري الكاميرا الشيء التالي
+Showing it to the camera?|Yes|No, on screen
+= هل تُريه للكاميرا؟|نعم|لا، على الشاشة
+Remember the text on the screen for 10 minutes?|Yes|No
+= هل أتذكر نص الشاشة لمدة 10 دقائق؟|نعم|لا
+Remember what was on the screen
+= تذكّر ما كان على الشاشة
+Recall what was on the screen
+= البحث عمّا كان على الشاشة
+Stop remembering the screen
+= التوقف عن تذكّر الشاشة
+Forget what was on the screen
+= نسيان ما كان على الشاشة
+Recalling
+= أتذكّر
+Then you can ask about something you saw a moment ago. While Kinetika is on, the text of the front window is kept for 10 minutes, only in this Mac's memory and never on the disk. Password and sign-in windows and private browser windows are skipped. The service you chose gets only the parts that fit your question.
+= عندها يمكنك السؤال عن شيء رأيته قبل قليل. ما دامت Kinetika تعمل، يُحفظ نص النافذة الأمامية لمدة 10 دقائق في الذاكرة المؤقتة لهذا الـ Mac فقط، ولا يُكتب على القرص أبدًا. تُستثنى نوافذ كلمات السر وتسجيل الدخول ونوافذ التصفح الخاص. تتلقى الخدمة التي اخترتها الأجزاء المناسبة لسؤالك فقط.
+Several steps at once
+= عدة خطوات دفعة واحدة
+When the way is clear, Claude names several steps in one answer, and Kinetika checks the screen before each of them. This is faster. When off, it thinks after every step
+= عندما يكون الطريق واضحًا، يذكر Claude عدة خطوات في رد واحد، وتنظر Kinetika إلى الشاشة قبل كل خطوة. هذا أسرع. عند الإيقاف يفكر بعد كل خطوة
+Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
+= مقاطع الفيديو. لقراءة ما يُقال في فيديو على YouTube، تفتح Kinetika صفحته مرة أخرى في الخلفية، من دون حسابك ومن دون صوت أو صورة.
 """#
 }

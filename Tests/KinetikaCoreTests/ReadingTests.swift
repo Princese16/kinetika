@@ -47,11 +47,6 @@ import Testing
         #expect(Reader.end(["Newsletter", "Menu"] + body) == nil)
         #expect(Reader.end(body) == nil)
     }
-    @Test func knowsWhenAskedToRead() {
-        for s in ["Read this article and tell me the main point", "Summarize this page", "What is this about?"] { #expect(Reader.wanted(s) && Reader.here(s), "\(s)") }
-        #expect(Reader.wanted("Read the news from the bbc website") && !Reader.here("Read the news from the bbc website"))
-        for s in ["Open Gmail", "Write to Emma that I am reading a book", "Close the page"] { #expect(!Reader.wanted(s), "\(s)") }
-    }
     /// After a button is pressed on a page that was read, the new text reaches the model.
     @Test func revealedTextIsAdded() {
         var t = Trail(), a = state([], url: "https://shop.example/a"), e = ScreenElement(id: 1, kind: .text, label: "The battery lasts 18 h")

@@ -27,5 +27,14 @@ public actor Senser {
         await claude?.shutdown(); await codex?.shutdown()
         return answer.flatMap(Consent.read)
     }
+    /// Whether the person wants to show something to the camera: decided only from their own words.
+    public func camera(_ said: String, before: [String], like main: RoutedPlanner) async -> Camera.Meaning? {
+        let pick = Self.pick(main), claude = main.claude?.aside(), codex = main.codex == nil ? nil : CodexPlanner()
+        var r = RoutedPlanner(claude: claude, codex: codex, fast: pick, strong: pick, range: nil, models: main.models)
+        r.gemini = main.gemini; r.spare = main.spare; r.open = main.open; r.heirs = main.heirs; r.agents = main.agents
+        let one = r, answer = try? await withTimeout(9) { try await one.complete(system: Camera.system, prompt: Camera.prompt(said, before: before), image: nil, tier: .light) }
+        await claude?.shutdown(); await codex?.shutdown()
+        return answer.flatMap(Camera.read)
+    }
     public static func pick(_ main: RoutedPlanner) -> ModelPick { main.pick(.light) }
 }

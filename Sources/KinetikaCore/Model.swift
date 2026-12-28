@@ -216,8 +216,10 @@ public enum Action: Equatable, Sendable {
     case long(String, background: Bool, reads: Bool = true)
     /// Finds a place in a video or a recording by its meaning, and turns it there.
     case moment(MomentJob)
-    /// Turns on the camera so that the user can show a sheet or an object. `save`: the picture stays on the desktop.
-    case camera(save: Bool)
+    /// Read the open page to its end.
+    case readPage
+    /// Turns on the camera so that the user can show a sheet or an object.
+    case camera(Camera.Use)
     /// What the user wants to do with the job itself: pause it, go back to a shelved one or drop it.
     case job(JobWord)
     /// Notes down what it found or did.
@@ -226,6 +228,8 @@ public enum Action: Equatable, Sendable {
     case follow(String?), unfollow(String?)
     /// What is written there: "minutes | words".
     case lines(String)
+    /// What was on the screen lately, or the switch of this memory.
+    case seen(SeenWord)
     /// The list of a request with several parts: what was asked and what is already done.
     case todo(String)
     /// Pastes a table or a long text where the cursor is now. nil: the whole collected table.
@@ -241,7 +245,7 @@ public enum Action: Equatable, Sendable {
 
     /// It is only drawn over the screen or a picture is saved: nothing changes in the app.
     public var isFind: Bool { if case .find = self { true } else { false } }
-    public var isOverlay: Bool { switch self { case .mark, .follow, .unfollow, .sketch, .addSketch, .clearMarks, .rule, .dropRule, .record, .stopRecord, .screenshot, .remember, .forget, .aside, .mytext, .ask, .long, .moment, .camera, .job, .note, .todo: true; default: false } }
+    public var isOverlay: Bool { switch self { case .mark, .follow, .unfollow, .seen, .sketch, .addSketch, .clearMarks, .rule, .dropRule, .record, .stopRecord, .screenshot, .remember, .forget, .aside, .mytext, .ask, .long, .readPage, .moment, .camera, .job, .note, .todo: true; default: false } }
 
     public func describe(on state: ScreenState?) -> String {
         switch self {
@@ -294,6 +298,8 @@ public enum Action: Equatable, Sendable {
         case .mytext: return L("Change Kinetika's text on the screen")
         case .ask: return L("Ask")
         case .moment(let j): return j.name
+        case .readPage: return L("Read the page")
+        case .camera(.close): return L("Turn the camera off")
         case .camera: return L("Look through the camera")
         case .long: return L("Start a long job")
         case .job(let j): return j == .pause ? L("Pause the job") : j == .drop ? L("Drop the job") : j == .teach(true) ? L("Show it step by step") : j == .teach(false) ? L("Do it myself") : L("Go on with the job set aside")
@@ -301,6 +307,13 @@ public enum Action: Equatable, Sendable {
         case .todo: return L("Make a list")
         case .follow(let a): return L("Read along") + (a.map { ": " + $0 } ?? "")
         case .unfollow: return L("Stop reading along")
+        case .seen(let w):
+            switch w {
+            case .find(let q): return L("Recall what was on the screen") + (q.isEmpty ? "" : ": " + q)
+            case .on: return L("Remember what was on the screen")
+            case .off: return L("Stop remembering the screen")
+            case .forget: return L("Forget what was on the screen")
+            }
         case .lines(let q): return L("Look through the lines") + ": " + q
         case .fill(let t): return t == nil ? L("Write the collected table") : L("Write: “\(Text.clip(t ?? "", 80))”")
         case .cells(let a, let t, _): return L("Write to \(a): “\(Text.clip(t.replacingOccurrences(of: "\t", with: ", "), 80))”")
@@ -354,10 +367,12 @@ public enum Action: Equatable, Sendable {
         case .aside, .mytext: return ""
         case .ask: return L("Asking")
         case .moment(let j): return Text.clip(j.name, 32)
+        case .readPage: return L("Reading the page")
         case .camera: return L("Looking through the camera")
         case .long: return L("Starting")
         case .note, .todo: return L("Taking notes")
         case .follow, .unfollow, .lines: return L("Reading")
+        case .seen: return L("Recalling")
         case .fill, .cells: return L("Filling in")
         case .range(_, let clear, let fit): return fit ? L("Fitting columns") : clear ? L("Clearing") : L("Selecting")
         case .rule: return L("Setting a rule")

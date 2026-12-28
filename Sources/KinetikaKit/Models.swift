@@ -42,6 +42,10 @@ public struct ModelInfo: Codable, Equatable, Hashable, Sendable, Identifiable {
 /// The chosen version and thinking effort. Stored as "claude|opus|low".
 public struct ModelPick: Equatable, Sendable, RawRepresentable {
     public var from: ModelChoice, model: String, effort: String
+    /// An easy step: think as little as possible. It is not saved, it is decided anew for every step.
+    public var brisk = false
+    /// Whether the model may also name the steps on other screens.
+    public var ahead = false
     public init(_ from: ModelChoice, _ model: String, _ effort: String = "low") { self.from = from; self.model = model; self.effort = effort }
     public init?(rawValue: String) {
         let p = rawValue.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
@@ -49,6 +53,14 @@ public struct ModelPick: Equatable, Sendable, RawRepresentable {
         self.init(f, p[1], p[2])
     }
     public var rawValue: String { [from.rawValue, model, effort].joined(separator: "|") }
+
+    /// The advice to think less was tried only with Sonnet at the lowest effort; nothing changes for the other models.
+    var isBriskable: Bool { from == .claude && model.contains("sonnet") && effort == "low" }
+    /// Whether several steps in one answer save time. The smallest Claude answers so fast that in trials it gained nothing from them.
+    public var isForesighted: Bool { from == .claude && !model.contains("haiku") }
+    /// Different instructions for the model mean a different conversation.
+    var key: String { rawValue + (brisk ? "|brisk" : "") + (ahead ? "|ahead" : "") }
+    func whole(_ system: String) -> String { system + (ahead ? PlannerWire.ahead : "") + (brisk ? PlannerWire.brisk : "") }
 
     public static func standard(_ who: ModelChoice, _ tier: Tier) -> ModelPick {
         switch (who, tier) {
@@ -121,6 +133,12 @@ public struct RoutedPlanner: Planner {
     /// The free Gemini in reserve; nil: not turned on.
     public var spare: GeminiPlanner?
     public var bench = Bench()
+    /// Whether to ask for as little thinking as possible in easy steps. Turned off only in trials, to have something to compare with.
+    public var easing = true
+    /// Several steps at once (a switch in the settings).
+    public var foresees = false
+    /// Whether it may think while the user is still finishing the sentence: only through the Claude subscription. With an own key every guess that is not used would cost money.
+    public var guesses: Bool { line(.fast).first?.from == .claude && claude?.isPaidByUse == false }
     /// Reported when another one takes over: who and why.
     public var took: @Sendable (String, String) -> Void = { _, _ in }
     public var usable: Bool { spare != nil || !line(.fast).isEmpty || !line(.strong).isEmpty }
@@ -156,7 +174,10 @@ public struct RoutedPlanner: Planner {
         try await send(system: system, prompt: brief.text, brief: brief, image: image, tier: tier, partial: partial)
     }
     private func send(system: String, prompt: String, brief: Brief?, image: Data?, tier: Tier, partial: @escaping @Sendable (String) -> Void) async throws -> String {
-        let want = pick(tier), who = line(tier)
+        let want = pick(tier)
+        // Long jobs, pictures and questions outside a conversation are thought over as always.
+        let light = [.fast, .light].contains(tier) && image == nil && brief.map { !$0.isLong } ?? false
+        let who = line(tier).map { p in var p = p; p.brisk = easing && light && p.isBriskable; p.ahead = foresees && light && p.isForesighted; return p }
         // When all of them are resting and there is no reserve, try anyway: perhaps one has recovered.
         let anyway = spare == nil && who.allSatisfy { !bench.free(Self.seat($0)) }
         var last: (any Error)?
@@ -169,7 +190,7 @@ public struct RoutedPlanner: Planner {
                 case .gemini: try await gemini!.ask(system: system, prompt: prompt, image: image, pick: p, partial: partial)
                 default: try await open[p.from]!.ask(system: system, prompt: prompt, image: image, pick: p, blind: models.first { $0.from == p.from && $0.model == p.model }?.blind == true, partial: partial)
                 }
-                if p != want, let why = bench.why(Self.seat(want)) { took(p.from.title, why) }
+                if p.rawValue != want.rawValue, let why = bench.why(Self.seat(want)) { took(p.from.title, why) }
                 return r
             } catch let e as ModelError where e.elsewhere {
                 last = e
@@ -196,8 +217,12 @@ public struct RoutedPlanner: Planner {
         throw last ?? ModelError.notLoggedIn(want.from.title)
     }
 
+    public func drop(_ run: UUID) async { await claude?.drop(run) }
+
     public func warmUp(system: String) async {
-        guard let first = line(.fast).first else { return }
+        guard var first = line(.fast).first else { return }
+        first.brisk = easing && first.isBriskable
+        first.ahead = foresees && first.isForesighted
         switch first.from {
         case .claude: await claude?.warmUp(system: system, pick: first)
         case .chatgpt: await codex?.warmUp()

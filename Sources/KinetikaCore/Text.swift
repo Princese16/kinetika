@@ -31,7 +31,7 @@ public enum Text {
     /// Chinese, Japanese or Korean writing.
     static func isGlued(_ w: String) -> Bool { w.unicodeScalars.contains { $0.value >= 0x2E80 && $0.value < 0xFB00 || $0.value >= 0x1100 && $0.value < 0x1200 } }
     /// About how many words: a Chinese or Japanese sentence without spaces is one "word", so two characters count as a word.
-    static func size(_ s: String) -> Int { words(s).reduce(0) { $0 + (isGlued($1) ? max(1, $1.count / 2) : 1) } }
+    public static func size(_ s: String) -> Int { words(s).reduce(0) { $0 + (isGlued($1) ? max(1, $1.count / 2) : 1) } }
 
     public static func collapse(_ s: String) -> String {
         s.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).joined(separator: " ")

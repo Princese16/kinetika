@@ -5,6 +5,12 @@ import Testing
 @Suite struct MomentTests {
     @Test func commands() {
         #expect(MomentJob.parse("find | where he talks about the price | words=price, cost, expensive | in=~/Movies/a.mp4") == .find("where he talks about the price", words: ["price", "cost", "expensive"], .file("~/Movies/a.mp4")))
+        #expect(MomentJob.parse("read") == .read(.front) && MomentJob.parse("read | in=~/a.mp4") == .read(.file("~/a.mp4")) && MomentJob.read(.front).looks)
+        // An ordinary recording is given whole, a very long one evenly from all of it and within the limit.
+        let talk = Transcript(title: "T", lines: (0..<2000).map { .init(Double($0 * 8), "line number \($0) and a few more words about it") }, length: 16_000)
+        #expect(Transcript(title: "T", lines: Array(talk.lines.prefix(300)), length: 2400).whole().all)
+        let long = talk.whole()
+        #expect(!long.all && long.text.count < 60_000 && long.text.contains("number 0 ") && long.text.contains("number 19"))
         #expect(MomentJob.parse("find | the joke") == .find("the joke", words: [], .front))
         #expect(MomentJob.parse("find | x | in=interview.mov") == .find("x", words: [], .named("interview.mov")))
         #expect(MomentJob.parse("find | 値段の話 | words=値段、価格，高い") == .find("値段の話", words: ["値段", "価格", "高い"], .front))
@@ -103,6 +109,13 @@ import Testing
         #expect(p.whole && p.text == "0:01 hello\n0:09 world\n")
     }
     @Test func noWordsStillShowsTheCourse() { let p = long().pick("qqq", ["zzz"]); #expect(p.hits == 0 && p.text.count > 3_000 && p.text.count < 11_000) }
+    @Test func description() {
+        var t = Transcript(title: "t", lines: [.init(1, "hello")], length: 12)
+        #expect(t.described("0:01 hello") == "0:01 hello")
+        t.about = "Fonts: https://x.example\n"
+        #expect(t.described("0:01 hello") == "Description written by the author:\nFonts: https://x.example\n\nWhat is said:\n0:01 hello")
+        #expect(t.described("").hasSuffix("https://x.example"))
+    }
     @Test func parts() {
         #expect(long().text(5600, 5608).contains("battery exploded"))
         #expect(long().text(0, 7200, limit: 500).contains("ask for the next part"))

@@ -146,8 +146,8 @@ struct Route {
         guard !open else { return }
         switch a {
         // Another time it will be another video: such a job is not repeated from memory.
-        case .moment: open = true; return
-        case .wait, .remember, .forget, .aside, .mytext, .sketch, .addSketch, .board, .rule, .dropRule, .record, .stopRecord, .clearMarks, .ask, .job, .note, .todo, .follow, .unfollow, .lines: return
+        case .moment, .readPage: open = true; return
+        case .wait, .remember, .forget, .aside, .mytext, .sketch, .addSketch, .board, .rule, .dropRule, .record, .stopRecord, .clearMarks, .ask, .job, .note, .todo, .follow, .unfollow, .lines, .seen: return
         case .scroll(_, _, let near): scrolled = (true, Habit.part(near, s)); return
         // Pressed, but nothing happened: such a step is not needed.
         case .click where !seen, .tap where !seen: stumbled = true; return

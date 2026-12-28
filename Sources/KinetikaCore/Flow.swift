@@ -127,6 +127,44 @@ public enum Flow {
         return !has(own?.tells)
     }
 
+    /// The whole sentence at a pause: the beginning from Google (more accurate, but late) and the end from this Mac, which already hears the last words.
+    /// nil: it is not clear yet where Google stopped, so it is better to wait.
+    public static func joined(live: String, mac: String) -> String? {
+        if Text.isGlued(live) { return joinedWhole(live, mac) }
+        let a = words(live), b = words(mac)
+        guard let l = a.last, b.count >= 2, a.count >= 2 else { return nil }
+        // Where in the text of the Mac the last word of Google is: at about the same place, because one of them sometimes joins or splits a word.
+        let near = b.indices.filter { abs($0 - (a.count - 1)) <= 2 && alike(b[$0].folded, l.folded) }
+        guard let i = near.min(by: { abs($0 - a.count + 1) < abs($1 - a.count + 1) }) else { return nil }
+        let head = String(live[..<l.range.upperBound])
+        guard i < b.count - 1 else { return head }
+        return head + " " + mac[b[i + 1].range.lowerBound..<b[b.count - 1].range.upperBound]
+    }
+    /// The same where words are written together: the last two signs of Google are looked for.
+    private static func joinedWhole(_ live: String, _ mac: String) -> String? {
+        let sign = { (c: Character) in c.isLetter || c.isNumber }
+        let a = live.filter(sign), at = mac.indices.filter { sign(mac[$0]) }
+        guard a.count >= 4, at.count >= 4 else { return nil }
+        let tail = Text.fold(String(a.suffix(2)))
+        let near = (1..<at.count).filter { abs($0 - (a.count - 1)) <= 3 && Text.fold(String([mac[at[$0 - 1]], mac[at[$0]]])) == tail }
+        guard let i = near.min(by: { abs($0 - a.count + 1) < abs($1 - a.count + 1) }), let end = live.lastIndex(where: sign) else { return nil }
+        let head = String(live[...end])
+        return i < at.count - 1 ? head + mac[at[i + 1]...at[at.count - 1]] : head
+    }
+    private static func alike(_ a: String, _ b: String) -> Bool { a == b || (min(a.count, b.count) >= 5 && !a.contains(where: \.isNumber) && Text.distance(a, b, limit: 1) <= 1) }
+    /// Whether both listeners heard exactly the same words: then there is no need to wait for Google's final text.
+    public static func agree(_ a: String, _ b: String) -> Bool { Text.size(a) >= 2 && HeadStart.key(a) == HeadStart.key(b) }
+
+    /// Whether the sentence clearly broke off halfway ("write a letter about…"): then it is not worth thinking in advance.
+    public static func hangs(_ s: String) -> Bool {
+        let w = words(s), own = Endings.now, t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let l = w.last?.folded else { return true }
+        if t.hasSuffix(",") || t.hasSuffix("…") || t.hasSuffix("，") || t.hasSuffix("、") { return true }
+        // "Mach das Licht an": the last little word ends the sentence.
+        if let own, own.parts.contains(l), w.contains(where: { own.split.contains($0.folded) }) { return false }
+        return open.contains(l) || links.contains(l) || hanging.contains(l) || own?.open.contains(l) == true
+    }
+
     /// Whether the sentence can be ended already. `said`: what this Mac heard, `live`: what Google hears live, `quiet`: for how many quarters of a second it has been quiet.
     /// After the first quarter only if both hear the same finished sentence; after the second it is enough that it looks finished. Otherwise it waits for three, as always.
     public static func ends(_ said: String, live: String, quiet: Int, clear: (String) -> Bool = { _ in false }) -> Bool {

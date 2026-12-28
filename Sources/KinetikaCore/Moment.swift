@@ -9,6 +9,8 @@ public enum MomentJob: Equatable, Sendable {
     /// Several YouTube videos, when it is not known in which of them it was.
     case among(String, words: [String], [String])
     case part(Double, Double, Source)
+    /// Everything that is said: for a summary or a question about the whole recording.
+    case read(Source)
     /// Frames in one picture, when it matters what is seen.
     /// Empty: the whole recording; otherwise up to three spans.
     case frames([ClosedRange<Double>], Source)
@@ -19,7 +21,7 @@ public enum MomentJob: Equatable, Sendable {
         switch self {
         case .find: L("Looking for the moment")
         case .among: L("Checking the videos")
-        case .part: L("Reading what is said")
+        case .part, .read: L("Reading what is said")
         case .frames: L("Looking at the frames")
         case .go(let t, _): L("Going to \(Clock.text(t))")
         }
@@ -50,6 +52,7 @@ public enum MomentJob: Equatable, Sendable {
             var seen: Set<String> = []
             let u = rows.dropFirst().compactMap { Self.video($0) }.filter { seen.insert($0).inserted }
             return what.isEmpty || u.isEmpty ? nil : .among(what, words: words, Array(u.prefix(5)))
+        case "read": return .read(from)
         case "part": return span(what).map { .part($0.0, $0.1, from) }
         case "frames": return .frames(what.split(separator: ",").compactMap { span(String($0)) }.prefix(3).map { $0.0...$0.1 }, from)
         case "go": return Clock.seconds(what).map { .go($0, from) }
@@ -171,7 +174,14 @@ private extension Character { var isMark: Bool { unicodeScalars.allSatisfy { $0.
 public struct Transcript: Codable, Equatable, Sendable {
     public struct Line: Codable, Equatable, Sendable { public var at: Double, text: String; public init(_ at: Double, _ text: String) { self.at = at; self.text = text } }
     public var title: String, lines: [Line], length: Double
-    public init(title: String, lines: [Line], length: Double) { self.title = title; self.lines = lines; self.length = length }
+    /// What the author wrote under the video.
+    public var about: String?
+    public init(title: String, lines: [Line], length: Double, about: String? = nil) { self.title = title; self.lines = lines; self.length = length; self.about = about }
+    /// The description and what is said, in one text.
+    public func described(_ said: String) -> String {
+        guard let a = about?.trimmingCharacters(in: .whitespacesAndNewlines), !a.isEmpty else { return said }
+        return "Description written by the author:\n" + Text.clip(a, 5_000) + (said.isEmpty ? "" : "\n\nWhat is said:\n" + said)
+    }
 
     /// From the texts of a page or a panel in their order: a time, and the words after it. Chapter headings without a time are skipped.
     public static func read(_ texts: [String]) -> [Line] {
@@ -217,6 +227,12 @@ public struct Transcript: Codable, Equatable, Sendable {
         var out = ""
         for l in lines where l.at >= a - 0.5 && l.at < b { let s = Clock.text(l.at) + " " + l.text + "\n"; if out.count + s.count > limit { out += "(cut off at \(Clock.text(l.at)); ask for the next part)\n"; break }; out += s }
         return out
+    }
+
+    /// The whole text of the recording. A very long one (more than about an hour): a line now and then from all of it.
+    public func whole(budget: Int = 48_000) -> (text: String, all: Bool) {
+        let t = text(0, .infinity, limit: .max)
+        return t.count <= budget ? (t, true) : (pick("", [], budget: budget).text, false)
     }
 
     static func stem(_ w: String) -> String { Text.isGlued(w) ? w : w.count > 6 ? String(w.dropLast(2)) : w.count > 4 ? String(w.dropLast()) : w }

@@ -152,6 +152,13 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
     @AppStorage("searchApps") var searchApps = false
     private var showing: Showing { Showing(typeAddress: typeAddress, searchApps: searchApps) }
     @AppStorage("nameOnly") var nameOnly = false
+    /// Whether to remember what was on the screen during the last 10 minutes. Off until the user switches it on.
+    @AppStorage("screenMemory") var screenMemory = false { didSet { rememberScreen() } }
+    /// The model that does simple requests now.
+    var fastPick: ModelPick { variant == "B" ? pickFast : pickOne }
+    /// Several foreseen steps at once. When off, the model is asked after every step, as before.
+    @AppStorage("stepsAhead") var stepsAhead = true { didSet { let p = planner; if on { Task { await p.warmUp(system: PlannerWire.system(Self.caution)) } } } }
+    func rememberScreen() { let go = on && screenMemory, catalog = catalog; Task { if go { await ScreenMemory.shared.start(catalog) } else { await ScreenMemory.shared.stop() } } }
     @AppStorage("useVoice") var useVoice = true
     @AppStorage("hotkey") var hotkey = Hotkey.optionShiftSpace
 
@@ -224,6 +231,11 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
     @AppStorage("workMinutes") var workMinutes = Patience.standard
     @AppStorage("overDay") var overDay = ""
     let eye = Eye(), cameraPanel = CameraPanel()
+    /// What was just shown to the camera: only in memory, up to 10 minutes.
+    var album: [(at: Date, photo: Data)] = [], held: (at: Date, photo: Data)?
+    var lingering: Task<Void, Never>?, forgetting: Task<Void, Never>?
+    /// Whether the user is speaking now.
+    var hearing: Bool { speaking || stillTalking }
     let recorder = Recorder()
     var ruleTask: Task<Void, Never>?, ruleWatch = RuleWatch(), due: [(fired: RuleWatch.Fired, at: Date)] = []
     @Published var habits = UserDefaults.standard.data(forKey: "habits").flatMap { try? JSONDecoder().decode(Habits.self, from: $0) } ?? Habits() { didSet { if habits != oldValue { UserDefaults.standard.set(try? JSONEncoder().encode(habits), forKey: "habits") } } }
@@ -274,7 +286,7 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
     var mood: BlobLayerView.Mood { pending != nil || question != nil ? .asking : paused || yourTurn ? (speaking ? .speaking : micOn ? .listening : .idle) : busy || writing ? .thinking : speaking ? .speaking : micOn ? .listening : .idle }
 
     var pill: Pill? {
-        if pending != nil || question != nil || eye.isOpen { return nil }
+        if pending != nil || question != nil || eye.isWaiting { return nil }
         if paused { return Pill(text: Self.pausedWords, stops: true, plays: true) }
         if yourTurn, toast == nil { return Pill(text: L("Your turn"), icon: "hand.tap.fill", stops: true, plays: false) }
         if let t = toast { return Pill(text: t.text, icon: t.icon, stops: busy) }
@@ -477,6 +489,7 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
         showPanel(true)
         on = true
         watchRules()
+        rememberScreen()
         if !axTrusted { say(staleTrust ? Trust.advice : ScreenError.noPermission.localizedDescription, bad: true, keep: true) }
         // Without a voice the bubble needs a field to type in.
         if useVoice, voice != .missing { startMic(); if write { startTyping() } } else { startTyping() }
@@ -492,6 +505,7 @@ struct PendingApproval: Identifiable { let id = UUID(); var approval: Approval; 
         r.open = open
         r.agents = agents
         r.heirs = heirs
+        r.foresees = stepsAhead
         r.bench = bench
 r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookOver = who; self.toast(L("\(why). \(who) takes over"), for: 4) } } }
         return r
@@ -499,12 +513,14 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
 
     func turnOff() {
         stop(nil)
+        closeCamera(); album = []
         if recorder.active { stopRecording() }
         due = []
         waiting = []
         stopMic()
         endWriting()
         on = false
+        rememberScreen()
         input = ""
         typing = false
         tidy()
@@ -631,6 +647,8 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         var writer: LiveWriter?
         var base = ""
         var noField = false
+        /// What this Mac heard, and how many times it was already guessed in advance.
+        var mac = "", heads = 0
     }
     private var now = Saying(turn: 0)
     /// The last sentence that was heard to the end.
@@ -667,7 +685,60 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         guard case .yes(let t) = Addressing.judge(text, nameOnly: nameOnly) else { return }
         now.hearing = t
         act(t)
+        lookAhead()
     }
+
+    // MARK: Thinking in advance
+
+    private var head: HeadStart?
+    /// How many guesses in a row were of no use, and until when nothing is guessed because of that.
+    private var headMisses = 0, headRest = Date.distantPast
+
+    private func dropHead() { if let h = head { head = nil; Task { await h.drop() } } }
+
+    /// There was a pause, but it is not clear yet whether the sentence is finished: the model is asked already, and nothing is done.
+    private func lookAhead() {
+        guard now.quiet > 0 else { return }
+        // Google sends the last words only when the sentence has ended, so the end is taken from what this Mac already hears.
+        guard let whole = Flow.joined(live: now.hearing, mac: now.mac) else { return }
+        let t = Flow.trimmed(whole)
+        if let h = head { if h.covers(t) { return }; dropHead() }
+        guard now.heads < 2, on, micOn || probe != nil, !busy, !paused, pending == nil, question == nil, !yourTurn, now.begun.isEmpty, now.writer == nil else { return }
+        guard Text.size(t) >= 2, !Flow.hangs(t), !Flow.isLater(t), !isClear(t), habits.find(t) == nil else { return }
+        guard liveWorks, Date() > headRest, album.isEmpty, !eye.isOpen, !recorder.active, Dictation.text(t) == nil, !Background.wanted(t) else { return }
+        if let p = Flow.parts(t, opens: { Self.opens($0, catalog) }).first, Self.opens(p, catalog) { return }
+        if let probe { now.heads += 1; probe("guesses: \(t)"); return }
+        let planner = self.planner
+        guard planner.usable, planner.guesses,
+              !DayLimit.asks(UsageStore.shared.read().todayTotal, limit: dayLimit, allowed: overDay, today: UsageBook.dayKey(Date())) else { return }
+        now.heads += 1
+        // The window is only read here: the pointer, the drawings and the questions are not connected to this one.
+        var e = Engine(screen: AXScreen(catalog: catalog), decider: nil, planner: nil, apps: catalog.names, browsers: catalog.browsers, now: Self.clock, approve: { _ in false }, report: { _ in })
+        e.caution = Self.caution
+        e.browser = catalog.browser
+        e.numbers = numbers
+        e.longest = Patience.seconds(workMinutes)
+        e.facts = plainFacts
+        e.earlier = Past.lines(past.filter { $0.isFresh(Date()) }, now: Date()) + shelfHint + memoryHint
+        e.notes = notes
+        e.mouse = { @MainActor in await self.mouseNow() }
+        e.drawn = { @MainActor in self.ink.drawn }
+        e.ownText = { @MainActor in OwnText.line(self.kept?.text ?? "", scale: self.textScale, kept: self.pinned.map(\.text)) }
+        e.feeds = { s in FeedBook.shared.brief(front: s.appName, url: s.url) }
+        head = HeadStart(e, request: t, planner: planner, more: Self.deskFacts) { hit, _ in
+            Task { @MainActor in
+                self.headMisses = hit ? 0 : self.headMisses + 1
+                // Speech with many pauses: for a while no tokens are spent in vain.
+                if self.headMisses >= 3 { self.headMisses = 0; self.headRest = Date().addingTimeInterval(600) }
+            }
+        }
+    }
+    private static let clock: @Sendable () -> String = { Date().formatted(.dateTime.weekday(.wide).year().month().day().hour().minute()) }
+    private var plainFacts: String { [memory.lines, rules.lines, catalog.facts()].filter { !$0.isEmpty }.joined(separator: "\n") }
+    private var shelfHint: [String] { if let s = shelf, s.isFresh() { [s.hint] } else { [] } }
+    private var memoryHint: [String] { screenMemory ? ["The screen memory is on: seen can look back up to 10 minutes."] : [] }
+    /// What was just looked for in a video, so that "not this one, the other" is clear.
+    private static let deskFacts: @Sendable () async -> [String] = { [await MomentDesk.shared.note()].filter { !$0.isEmpty } }
 
     private func act(_ t: String) {
         let paused = now.quiet >= 2
@@ -763,13 +834,15 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
             switch Consent.plain(h.text, what: p.approval.what) { case .no?: return quiet >= 1; case .yes?: return quiet >= 2; default: return false }
         }
         now.quiet = quiet
+        if case .yes(let t) = Addressing.judge(h.text, nameOnly: nameOnly) { now.mac = t }
         if busy, !paused, quiet > 0, Pause.wants(h.text) { pause(); return false }
         if busy, quiet > 0, Instant.soundsLikeStop(h.text) { now.spent = true; stop(L("Stopped")); return false }
         // There was a pause: what was already heard live has been said to the end.
-        if quiet >= 2, !now.hearing.isEmpty { act(now.hearing) }
+        if quiet >= 2, !now.hearing.isEmpty { lookAhead(); act(now.hearing) }
         guard case .yes(let t) = Addressing.judge(h.text, nameOnly: nameOnly), now.writer == nil else { return false }
         // This Mac begins only a clear opening at once: it misunderstands other things too often.
         begin(t, sure: false, paused: quiet > 0)
+        lookAhead()
         let ended = quiet > 0 && isWhole(t)
         let parts = Flow.parts(t) { Self.opens($0, catalog) }.count
         // With long speech the work is going on anyway, so Google is asked only about finished sentences: the limit is small.
@@ -818,6 +891,8 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
             }
             guard Flow.canBegin(p), sure || opens else { return }
             if last, !opens || !paused {
+                // The whole of this sentence is already being thought about: the end is a quarter of a second away.
+                if paused, now.begun.isEmpty, head != nil { return }
                 // The last part may still go on: begin with what is already clear in it.
                 guard sure, !busy, let o = Flow.opening(p, paused: paused), !Self.opens(o, catalog) || paused, !habits.starts(with: o) else { return }
                 now.begun.append(o)
@@ -930,7 +1005,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         if now.turn == h.turn { now.spent = true }
         // About half a second of sound before the first word is included.
         let said = Date().addingTimeInterval(0.5 - Double(h.samples.count) / 16_000)
-        defer { if openTurn == h.turn { openTurn = 0 } }
+        defer { if openTurn == h.turn { openTurn = 0 }; if !(now.turn > h.turn) { dropHead() } }
         guard on, micOn || probe != nil, !done else { return }
         if s.writer != nil {
             let t = (try? await exact(h, nil)).flatMap { $0 } ?? s.hearing
@@ -963,7 +1038,11 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         let clear = isClear(text) && started.isEmpty
         if !clear, liveEars != nil || googleEars != nil {
             do {
-                if let better = try await exact(h, s.guess) {
+                // Google and this Mac already hear the same words: the final text is not waited for.
+                var sure: String?
+                if case .yes(let t) = Addressing.judge(h.text, nameOnly: nameOnly), Flow.agree(s.hearing, t) { sure = s.hearing }
+                if sure == nil { sure = try await exact(h, s.guess) }
+                if let better = sure {
                 guard on, micOn || probe != nil else { return }
                 // There was no speech: only background noise.
                 if better.isEmpty { return }
@@ -1024,7 +1103,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
     func submit(_ said: String, alt: String? = nil, more: Bool = false, did: String? = nil, early: Bool = false, whole: String? = nil, queued: Bool = false, rule: RuleWatch.Fired? = nil, resumed: Shelf? = nil) {
         if let probe { let what: String = if case .action(let a)? = Instant.parse(Flow.trimmed(said), apps: catalog.names, isBrowser: inBrowser, browser: catalog.browser) { " = \(a)" } else { "" }
             probe(said + what + (did.map { " [already begun: \($0)]" } ?? "") + (early ? " …" : "")); return }
-        if eye.isOpen { if Camera.shoots(said) { eye.shoot(); return }; if Instant.soundsLikeStop(said) || Pause.wants(said) { eye.cancel(); return } }
+        if eye.isOpen { if Camera.shoots(said) { eye.shoot(); return }; if Instant.soundsLikeStop(said) || Pause.wants(said) { closeCamera(); return } }
         // "No, not like that": the way that was just remembered was wrong.
         // If nothing is said, the way is taken as right and repeated.
         if let l = lastLearned, Date().timeIntervalSince(l.at) < (Habit.scolds(said) ? 600 : 25), Habit.scolds(said) || Flow.replaces(said, "") { habits.forget(l.request); lastLearned = nil }
@@ -1103,11 +1182,14 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         runID = id
         lastLearned = nil
         let planner = self.planner
+        // If this request is already being thought about, the first answer comes from there.
+        let eager = rule == nil && resumed == nil && !early && alt == nil && did == nil ? head.flatMap { $0.covers(text) ? Eager(planner, $0) : nil } : nil
+        if eager != nil { head = nil } else { dropHead() }
         var engine = Engine(
             screen: AXScreen(catalog: catalog, showing: showing, beforeKeys: { @MainActor in self.releaseKeyboard() }, point: { @MainActor c in await self.point(c) },
                              draw: { @MainActor d in if self.runID == id { self.ink.add(d) } }, wipe: { @MainActor in self.ink.clear() }, snap: { @MainActor s in self.snaps.show(s) },
                              stepAside: { @MainActor p in await self.stepAside(p) }, aside: { @MainActor a in await self.pointer.aside(a) }), decider: useDecider ? decider : nil, planner: planner.usable ? planner : nil, apps: catalog.names, browsers: catalog.browsers,
-            now: { Date().formatted(.dateTime.weekday(.wide).year().month().day().hour().minute()) },
+            now: Self.clock,
             approve: { a in await self.ask(a, run: id) }, report: { e in await self.show(e, run: id) })
         engine.caution = Self.caution
         engine.longest = Patience.seconds(workMinutes)
@@ -1123,15 +1205,18 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         Bar.refresh()
         memory.prune()
         rules.prune()
-        engine.facts = [memory.lines, rules.lines, catalog.facts()].filter { !$0.isEmpty }.joined(separator: "\n")
+        if let eager { engine.planner = eager }
+        engine.facts = plainFacts
         past.removeAll { !$0.isFresh(Date()) }
         engine.earlier = Past.lines(past, now: Date())
         if let rule { engine.earlier.append(Self.cause(rule)) }
-        if let resumed { engine.earlier.append(resumed.line) } else if rule == nil, let s = shelf, s.isFresh() { engine.earlier.append(s.hint); engine.shelved = true }
+        if let resumed { engine.earlier.append(resumed.line) } else if rule == nil, !shelfHint.isEmpty { engine.earlier += shelfHint; engine.shelved = true }
+        if rule == nil { engine.earlier += memoryHint }
         afterwards = nil
         lastPlace = ""
         engine.moved = { @MainActor p in if self.runID == id { self.lastScroll = (Date(), p) } }
-        engine.saw = { @MainActor s in if self.runID == id { self.lastPlace = Past.place(s) } }
+        engine.saw = { @MainActor s in if self.runID == id { self.lastPlace = Past.place(s); Task { await ScreenMemory.shared.see(s) } } }
+        engine.recollect = { q in await ScreenMemory.shared.find(q) }
         engine.learn = { @MainActor a in self.runID == id && self.learn(a) }
         if early { engine.earlier.append(Flow.whileSpeaking) }
         engine.speaking = { @MainActor in self.runID == id && early && self.stillTalking }
@@ -1153,7 +1238,15 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         engine.spots = { @MainActor in self.runID == id && rule == nil && resumed == nil ? await self.spots() : [] }
         engine.allow = { @MainActor in await self.maySpend(id) }
         engine.follow = { @MainActor in await self.followed(id) }
-        engine.photograph = { @MainActor save in self.runID == id ? await self.photograph(id, save: save) : .none("Stopped.") }
+        engine.photograph = { @MainActor use in self.runID == id ? await self.photograph(id, use) : .none("Stopped.") }
+        if rule == nil {
+            pruneAlbum()
+            if resumed == nil, eye.isOpen { engine.shown = takeHeld() }
+            engine.showsThings = !album.isEmpty || eye.isOpen
+            if let h = Camera.hint(shown: album.count, ago: album.last.map { Date().timeIntervalSince($0.at) } ?? 0, open: eye.isOpen) { engine.earlier.append(h) }
+            let before = past.suffix(4).map(\.request)
+            engine.wantsCamera = { s in await Senser.shared.camera(s, before: before, like: planner) }
+        }
         engine.notes = notes
         engine.noted = { @MainActor n in if self.runID == id { self.keep(n); self.longRun = true } }
         engine.askUser = { @MainActor q in self.runID == id ? await self.put(q) : nil }
@@ -1194,10 +1287,9 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
             return self.waiting.first.map { self.longRun || self.added >= 2 || !self.isClear($0.text) } ?? false
         }
         task = Task { [engine] in
-            defer { Task { await engine.screen.rest() } }
+            defer { Task { await eager?.finish(); await engine.screen.rest() } }
             var engine = engine
-            // What was just looked for in a video, so that "not this one, the other" is clear.
-            if rule == nil { let m = await MomentDesk.shared.note(); if !m.isEmpty { engine.facts += (engine.facts.isEmpty ? "" : "\n") + m } }
+            if rule == nil { engine.facts = ([engine.facts] + (await Self.deskFacts())).filter { !$0.isEmpty }.joined(separator: "\n") }
             let out: Outcome
             do { out = try await engine.run(text, alternative: alt) } catch is CancellationError { return } catch {
                 if Task.isCancelled { return }
@@ -1258,7 +1350,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         longRun = false
         if busy { remember(running, shelving ? "set aside half done; it goes on when the user says “continue”" : "the user stopped it") }
         paused = false; guiding = false; yourTurn = false
-        eye.cancel()
+        closeCamera()
         runID = UUID()
         waiting = []
         task?.cancel()
@@ -1278,7 +1370,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
         if busy, Risk.isPrompt(bundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "") { return }
         dictated = nil
         if writing { stop(nil); return }
-        if busy, paused || eye.isOpen { return }
+        if busy, paused || eye.isWaiting { return }
         if busy, guiding { touched = (Date(), typed); return }
         // A long job does not have to be disturbed: it waits until the user is finished and goes on. It can be stopped with a word or the button.
         if longRun || added >= 2, busy { userBusy = Date(); return }
@@ -1292,7 +1384,7 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
 
     /// Stable element numbers, so that the next request can continue the same conversation.
     private let numbers = Numbers()
-    func forgetToday() { past = []; let others = Array(agents.values); Task { await claude.forget(); await codex.forget(); for a in others { await a.forget() } } }
+    func forgetToday() { past = []; album = []; let others = Array(agents.values); Task { await claude.forget(); await codex.forget(); for a in others { await a.forget() } } }
     func forgetHabits() { habits = Habits() }
 
     /// Remembers or forgets; a short label shows what changed.

@@ -416,8 +416,8 @@ Screen. When thinking is needed, the service you chose gets your request, today'
 = 屏幕。需要思考时，你选择的服务会收到你的请求、今天的请求及其发生的位置（应用、窗口标题、网址）、记住的内容，以及最前面窗口的文字和按钮名称，包括当时可见的电子邮件或信息。如果文字不够用，而你允许 Kinetika 看屏幕，它还会收到屏幕图片。
 Free Google use. Google may use the sound, text and pictures it receives to improve its services, and people may review them. Don't work with anything confidential on a free key.
 = 免费使用 Google。Google 可能会用收到的声音、文字和图片改进其服务，也可能由人工查看。使用免费密钥时，不要处理机密内容。
-Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you ask, and its photo goes to the same service.
-= 图片。Kinetika 不保存图片。Codex 通过临时文件获取图片，回答后立即删除。摄像头只在你要求时打开，照片会发送给同一个服务。
+Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you want to show something and turns off right after it, or 40 seconds after the last thing if you show several. Its photos go to the same service and are kept only in memory, for up to 10 minutes.
+= 图片。Kinetika 不保存图片。Codex 通过临时文件获取图片，回答后立即删除。摄像头只在你想展示东西时打开，用完立即关闭；如果连续展示多件，会在最后一件之后 40 秒关闭。照片会发送给同一个服务，只在内存里保留，最多 10 分钟。
 What stays on this Mac. Facts, rules, learned tasks (with the words you asked in), notes from the last search, token counts and a short list of errors are kept in Kinetika's settings file. Today's requests are kept only in memory. Keys are kept only in the Mac keychain. Kinetika has no server of its own, and nothing is sent to its makers.
 = 留在这台 Mac 上的内容。记忆、规则、学会的任务（包括你当时说的话）、上次搜索的笔记、令牌数量和一份简短的错误列表保存在 Kinetika 的设置文件中。今天的请求只保存在内存中。密钥只保存在 Mac 的钥匙串中。Kinetika 没有自己的服务器，不会向其制作者发送任何内容。
 Password fields and password apps are not read. But a picture of the screen shows everything that is on it at that moment.
@@ -1272,5 +1272,35 @@ The answer stays until the window changes
 = 回答会保留到窗口切换为止
 It stays until you say “that's enough”
 = 会一直显示，直到你说“够了”
+Read the page
+= 读取页面
+Turn the camera off
+= 关闭摄像头
+Show the next thing
+= 请展示下一件东西
+I'm showing the camera the next thing
+= 我正在给镜头看下一件东西
+Showing it to the camera?|Yes|No, on screen
+= 是要给镜头看吗？|是|不，在屏幕上
+Remember the text on the screen for 10 minutes?|Yes|No
+= 要记住屏幕上的文字 10 分钟吗？|是|不
+Remember what was on the screen
+= 记住屏幕上出现过的内容
+Recall what was on the screen
+= 查找屏幕上出现过的内容
+Stop remembering the screen
+= 不再记住屏幕
+Forget what was on the screen
+= 忘掉屏幕上出现过的内容
+Recalling
+= 正在回想
+Then you can ask about something you saw a moment ago. While Kinetika is on, the text of the front window is kept for 10 minutes, only in this Mac's memory and never on the disk. Password and sign-in windows and private browser windows are skipped. The service you chose gets only the parts that fit your question.
+= 这样你就可以询问刚才看到的内容。Kinetika 打开时，最前面窗口的文字会保留 10 分钟，只放在这台 Mac 的内存里，绝不写入磁盘。密码窗口、登录窗口和浏览器的无痕窗口都会跳过。你选择的服务只会收到与问题相关的部分。
+Several steps at once
+= 一次多个步骤
+When the way is clear, Claude names several steps in one answer, and Kinetika checks the screen before each of them. This is faster. When off, it thinks after every step
+= 步骤明确时，Claude 会在一次回答里给出多个步骤，Kinetika 在每一步之前都会查看屏幕。这样更快。关闭后，每一步之后都会重新思考
+Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
+= 视频。为了读取 YouTube 视频里说了什么，Kinetika 会在后台再打开一次它的页面，不使用你的账号，没有声音和画面。
 """#
 }

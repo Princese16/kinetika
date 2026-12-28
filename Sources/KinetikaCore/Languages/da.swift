@@ -416,8 +416,8 @@ Screen. When thinking is needed, the service you chose gets your request, today'
 = Skærm. Når der skal tænkes, får den tjeneste, du har valgt, din anmodning, dagens ønsker og hvor de blev givet (app, vinduestitel, adresse), husket fakta samt tekst og knapnavne i det forreste vindue – også mails eller beskeder, der kan ses lige da. Er teksten ikke nok, og har du tilladt det, får den også et billede af skærmen.
 Free Google use. Google may use the sound, text and pictures it receives to improve its services, and people may review them. Don't work with anything confidential on a free key.
 = Gratis Google. Google må bruge lyd, tekst og billeder til at forbedre sine tjenester, og mennesker kan se dem. Arbejd ikke med noget fortroligt på en gratis nøgle.
-Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you ask, and its photo goes to the same service.
-= Billeder. Kinetika gemmer dem ikke. Codex får billedet i en midlertidig fil, der slettes lige efter svaret. Kameraet tændes kun, når du beder om det, og billedet går til samme tjeneste.
+Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you want to show something and turns off right after it, or 40 seconds after the last thing if you show several. Its photos go to the same service and are kept only in memory, for up to 10 minutes.
+= Billeder. Kinetika gemmer dem ikke. Codex får billedet i en midlertidig fil, der slettes lige efter svaret. Kameraet tændes kun, når du vil vise noget, og slukkes lige bagefter, eller 40 sekunder efter den sidste ting, hvis du viser flere. Billederne går til samme tjeneste og ligger kun i arbejdshukommelsen, højst i 10 minutter.
 What stays on this Mac. Facts, rules, learned tasks (with the words you asked in), notes from the last search, token counts and a short list of errors are kept in Kinetika's settings file. Today's requests are kept only in memory. Keys are kept only in the Mac keychain. Kinetika has no server of its own, and nothing is sent to its makers.
 = Det bliver på denne Mac. Fakta, regler, lærte opgaver (med dine ord), noter fra seneste søgning, tokental og en kort fejlliste ligger i Kinetikas indstillingsfil. Dagens ønsker ligger kun i hukommelsen. Nøgler ligger kun i nøgleringen. Kinetika har ingen egen server og sender intet til dem, der har lavet hende.
 Password fields and password apps are not read. But a picture of the screen shows everything that is on it at that moment.
@@ -1264,5 +1264,35 @@ The answer stays until the window changes
 = Svaret bliver, indtil vinduet skifter
 It stays until you say “that's enough”
 = Den bliver, indtil du siger “det er nok”
+Read the page
+= Læs siden
+Turn the camera off
+= Sluk kameraet
+Show the next thing
+= Vis den næste ting
+I'm showing the camera the next thing
+= Jeg viser kameraet den næste ting
+Showing it to the camera?|Yes|No, on screen
+= Viser du det til kameraet?|Ja|Nej, på skærmen
+Remember the text on the screen for 10 minutes?|Yes|No
+= Huske teksten på skærmen i 10 minutter?|Ja|Nej
+Remember what was on the screen
+= Husk, hvad der var på skærmen
+Recall what was on the screen
+= Find frem, hvad der var på skærmen
+Stop remembering the screen
+= Hold op med at huske skærmen
+Forget what was on the screen
+= Glem, hvad der var på skærmen
+Recalling
+= Husker efter
+Then you can ask about something you saw a moment ago. While Kinetika is on, the text of the front window is kept for 10 minutes, only in this Mac's memory and never on the disk. Password and sign-in windows and private browser windows are skipped. The service you chose gets only the parts that fit your question.
+= Så kan du spørge om noget, du lige har set. Så længe Kinetika er tændt, gemmes teksten i det forreste vindue i 10 minutter, kun i denne Macs arbejdshukommelse og aldrig på disken. Vinduer med adgangskoder eller login og private browservinduer springes over. Den valgte tjeneste får kun de dele, der passer til dit spørgsmål.
+Several steps at once
+= Flere trin på én gang
+When the way is clear, Claude names several steps in one answer, and Kinetika checks the screen before each of them. This is faster. When off, it thinks after every step
+= Når vejen er klar, nævner Claude flere trin i ét svar, og Kinetika ser på skærmen før hvert af dem. Det går hurtigere. Slået fra tænker den efter hvert trin
+Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
+= Videoer. For at læse, hvad der siges i en YouTube-video, åbner Kinetika dens side en gang til i baggrunden, uden din konto, uden lyd og billede.
 """#
 }

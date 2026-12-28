@@ -416,8 +416,8 @@ Screen. When thinking is needed, the service you chose gets your request, today'
 = Ekranas. Kai reikia galvoti, tavo pasirinktam AI siunčiamas prašymas, šios dienos prašymai ir kur jie vyko (programa, lango pavadinimas, adresas), įsiminti faktai ir aktyvaus lango tekstas bei mygtukų pavadinimai – taip pat laiškai ar žinutės, jei jie tuo metu matomi. Kai teksto neužtenka ir leidai matyti vaizdą, siunčiama ir ekrano nuotrauka.
 Free Google use. Google may use the sound, text and pictures it receives to improve its services, and people may review them. Don't work with anything confidential on a free key.
 = Nemokamas „Google“ naudojimas. „Google“ gautą garsą, tekstą ir vaizdą gali naudoti savo paslaugoms gerinti, juos gali peržiūrėti ir žmonės. Neatverk to, kas slapta, kai naudoji nemokamą raktą.
-Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you ask, and its photo goes to the same service.
-= Nuotraukos. „Kinetika“ jų nekaupia. „Codex“ nuotrauką gauna per laikiną failą, kuris ištrinamas iškart po atsakymo. Kamera įsijungia tik tau paprašius, o jos nuotrauka siunčiama tai pačiai tarnybai.
+Pictures. Kinetika does not keep them. Codex gets the picture through a temporary file that is deleted right after the answer. The camera turns on only when you want to show something and turns off right after it, or 40 seconds after the last thing if you show several. Its photos go to the same service and are kept only in memory, for up to 10 minutes.
+= Nuotraukos. „Kinetika“ jų nekaupia. „Codex“ nuotrauką gauna per laikiną failą, kuris ištrinamas iškart po atsakymo. Kamera įsijungia tik tada, kai nori ką nors parodyti, ir išsijungia iškart po to, o rodant kelis daiktus – praėjus 40 sekundžių po paskutinio. Jos nuotraukos siunčiamos tai pačiai tarnybai ir laikomos tik laikinojoje atmintyje, ne ilgiau kaip 10 minučių.
 What stays on this Mac. Facts, rules, learned tasks (with the words you asked in), notes from the last search, token counts and a short list of errors are kept in Kinetika's settings file. Today's requests are kept only in memory. Keys are kept only in the Mac keychain. Kinetika has no server of its own, and nothing is sent to its makers.
 = Kas lieka šiame „Mac“. Faktai, taisyklės, išmokti darbai (kartu su tuo, kaip jų paprašei), paskutinės paieškos užrašai, žetonų skaičius ir trumpas klaidų sąrašas laikomi „Kinetikos“ nustatymų faile. Šiandienos prašymai laikomi tik atmintyje. Raktai laikomi tik „Mac“ raktinėje. „Kinetika“ savo serverio neturi ir jos kūrėjams niekas nesiunčiama.
 Password fields and password apps are not read. But a picture of the screen shows everything that is on it at that moment.
@@ -1264,5 +1264,35 @@ The answer stays until the window changes
 = Atsakymas lieka, kol pasikeičia langas
 It stays until you say “that's enough”
 = Liks, kol pasakysi „užtenka“
+Read the page
+= Perskaityti puslapį
+Turn the camera off
+= Išjungti kamerą
+Show the next thing
+= Parodyk kitą daiktą
+I'm showing the camera the next thing
+= Rodau kamerai kitą daiktą
+Showing it to the camera?|Yes|No, on screen
+= Rodai tai kamerai?|Taip|Ne, ekrane
+Remember the text on the screen for 10 minutes?|Yes|No
+= 10 minučių prisiminti ekrano tekstą?|Taip|Ne
+Remember what was on the screen
+= Prisiminti, kas buvo ekrane
+Recall what was on the screen
+= Surasti, kas buvo ekrane
+Stop remembering the screen
+= Nebeprisiminti ekrano
+Forget what was on the screen
+= Pamiršti, kas buvo ekrane
+Recalling
+= Prisimenu
+Then you can ask about something you saw a moment ago. While Kinetika is on, the text of the front window is kept for 10 minutes, only in this Mac's memory and never on the disk. Password and sign-in windows and private browser windows are skipped. The service you chose gets only the parts that fit your question.
+= Tada gali paklausti apie tai, ką ką tik matei. Kol „Kinetika“ įjungta, priekinio lango tekstas 10 minučių laikomas tik šio „Mac“ laikinojoje atmintyje ir niekada diske. Slaptažodžių ir prisijungimo langai bei privatūs naršyklės langai praleidžiami. Pasirinkta tarnyba gauna tik tas dalis, kurios tinka tavo klausimui.
+Several steps at once
+= Keli žingsniai iš karto
+When the way is clear, Claude names several steps in one answer, and Kinetika checks the screen before each of them. This is faster. When off, it thinks after every step
+= Kai kelias aiškus, „Claude“ vienu atsakymu pasako kelis žingsnius, o „Kinetika“ prieš kiekvieną pažiūri į ekraną. Taip greičiau. Išjungus galvojama po kiekvieno žingsnio
+Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
+= Vaizdo įrašai. Kad perskaitytų, kas sakoma „YouTube“ įraše, „Kinetika“ dar kartą atidaro jo puslapį fone, be tavo paskyros, garso ir vaizdo.
 """#
 }
