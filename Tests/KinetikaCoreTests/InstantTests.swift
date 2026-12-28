@@ -165,7 +165,8 @@ func inst(_ s: String, browser: Bool = false) -> Instant? { Instant.parse(s, app
         let gone = m.forget(1), again = m.forget(1)
         #expect(gone?.text.hasPrefix("Mail") == true && again == nil)
         for i in 0..<100 { m.add("fact number \(i) " + String(repeating: "x", count: 100)) }
-        #expect(m.facts.count <= Memory.most && m.lines.count < 3_400 && m.facts.last!.text.contains("99"))
+        #expect(m.facts.count <= Memory.most + Memory.spare && m.lines.count < 4_500 && m.facts.last!.text.contains("99"))
+        m.trim(); #expect(m.facts.count <= Memory.most && m.lines.count < 3_400 && m.facts.last!.text.contains("99"))
         #expect(try! JSONDecoder().decode(Memory.self, from: JSONEncoder().encode(m)) == m)
         #expect(Memory.isFrom("no, I use Chrome", "Browser: “Chrome”") && !Memory.isFrom("read the page and tell me", "Bank: transfers to the account of a fraudster"))
     }

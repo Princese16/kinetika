@@ -1294,5 +1294,7 @@ When the way is clear, Claude names several steps in one answer, and Kinetika ch
 = Când drumul e clar, Claude spune mai mulți pași într-un răspuns, iar Kinetika verifică ecranul înaintea fiecăruia. Merge mai repede. Oprit, gândește după fiecare pas
 Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
 = Videoclipuri. Ca să citească ce se spune într-un videoclip YouTube, Kinetika îi deschide pagina încă o dată în fundal, fără contul tău, fără sunet și imagine.
+Joined similar facts in the memory
+= Am unit informațiile asemănătoare din memorie
 """#
 }

@@ -1302,5 +1302,7 @@ When the way is clear, Claude names several steps in one answer, and Kinetika ch
 = 步骤明确时，Claude 会在一次回答里给出多个步骤，Kinetika 在每一步之前都会查看屏幕。这样更快。关闭后，每一步之后都会重新思考
 Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
 = 视频。为了读取 YouTube 视频里说了什么，Kinetika 会在后台再打开一次它的页面，不使用你的账号，没有声音和画面。
+Joined similar facts in the memory
+= 已合并记忆中相似的内容
 """#
 }

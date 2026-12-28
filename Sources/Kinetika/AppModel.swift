@@ -1387,12 +1387,38 @@ r.took = { who, why in Task { @MainActor in if self.tookOver != who { self.tookO
     func forgetToday() { past = []; album = []; let others = Array(agents.values); Task { await claude.forget(); await codex.forget(); for a in others { await a.forget() } } }
     func forgetHabits() { habits = Habits() }
 
+    private var tidying: Task<Void, Never>?
+    /// When the memory has filled up: in a quiet moment, joins the facts that say the same thing. If asking fails, nothing is dropped and it tries again later.
+    /// Nothing is asked while Kinetika is off or the day's limit is reached.
+    func tidyMemory() {
+        guard memory.isFull, tidying == nil else { return }
+        tidying = Task {
+            defer { tidying = nil }
+            for _ in 0..<3 {
+                repeat { try? await Task.sleep(for: .seconds(3)) } while !Task.isCancelled && (busy || hearing)
+                let asked = memory, planner = planner
+                guard !Task.isCancelled, on, asked.isFull else { return }
+                if planner.usable, !DayLimit.asks(UsageStore.shared.read().todayTotal, limit: dayLimit, allowed: overDay, today: UsageBook.dayKey(Date())),
+                   let all = await Senser.shared.merge(asked, like: planner) {
+                    var m = memory
+                    let n = m.apply(all, asked: asked.facts)
+                    m.trim()
+                    memory = m
+                    if n > 0, !busy { toast(L("Joined similar facts in the memory"), icon: "bookmark", for: 3) }
+                    return
+                }
+                try? await Task.sleep(for: .seconds(600))
+            }
+        }
+    }
+
     /// Remembers or forgets; a short label shows what changed.
     private func learn(_ a: Action) -> Bool {
         switch a {
         case .remember(let t, let days):
             guard memory.add(t, days: days) else { toast(L("I don't remember passwords or codes"), for: 3); return false }
             toast("\(days == nil ? L("Remembered") : days == 0 ? L("For today") : L("For a while")): \(Text.clip(t, 60))", icon: "bookmark", for: 3)
+            tidyMemory()
         case .forget(let i):
             guard let f = memory.forget(i) else { return false }
             toast(L("Forgot: \(Text.clip(f.text, 60))"), icon: "bookmark.slash", for: 3)

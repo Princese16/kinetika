@@ -1294,5 +1294,7 @@ When the way is clear, Claude names several steps in one answer, and Kinetika ch
 = Ha az út világos, a Claude egy válaszban több lépést mond, a Kinetika pedig mindegyik előtt megnézi a képernyőt. Így gyorsabb. Kikapcsolva minden lépés után gondolkodik
 Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
 = Videók. Hogy elolvassa, mi hangzik el egy YouTube-videóban, a Kinetika a háttérben még egyszer megnyitja az oldalát, a fiókod, hang és kép nélkül.
+Joined similar facts in the memory
+= Összevontam a hasonló tényeket a memóriában
 """#
 }

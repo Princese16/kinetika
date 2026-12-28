@@ -1294,5 +1294,7 @@ When the way is clear, Claude names several steps in one answer, and Kinetika ch
 = Cuando el camino está claro, Claude da varios pasos en una respuesta y Kinetika mira la pantalla antes de cada uno. Es más rápido. Si se apaga, piensa después de cada paso
 Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
 = Vídeos. Para leer lo que se dice en un vídeo de YouTube, Kinetika abre su página otra vez en segundo plano, sin tu cuenta, sin sonido ni imagen.
+Joined similar facts in the memory
+= He unido datos parecidos en la memoria
 """#
 }

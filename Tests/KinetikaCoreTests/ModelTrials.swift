@@ -260,6 +260,33 @@ private let trial = ProcessInfo.processInfo.environment["KINETIKA_TRIAL"].flatMa
         }
     }
 
+    /// Whether invented facts that say the same are joined, and different or contradicting ones stay. `KINETIKA_FAST` chooses the model.
+    @Test func joinsFacts() async {
+        // The facts, and which of them say the same thing.
+        let sets: [(Lang, [String], [[Int]])] = [
+            (.en, ["The user's dog is called Rex", "Prefers short answers", "Browser: Chrome", "Rex is the dog, a brown labrador", "Uses Chrome as the browser", "Anna's birthday is March 4", "Anna is a nurse", "Lives in Oslo", "Lives in Bergen", "Answers should be short", "Does not eat meat", "Eats meat on Sundays"], [[1, 4], [3, 5], [2, 10]]),
+            (.de, ["Tom ist mein Bruder", "VPN-Programm: Windscribe", "Mein Bruder Tom wohnt in Bergen", "Mag kurze Antworten", "Nutzt Windscribe als VPN", "Trinkt Kaffee mit Milch", "Trinkt keinen Kaffee mehr", "Die Arbeit beginnt um 8 Uhr", "Die Arbeit beginnt um 9 Uhr", "Die Antworten sollen kurz sein"], [[1, 3], [2, 5], [4, 10]]),
+            (.ja, ["トムは私の兄です", "ブラウザはChrome", "兄のトムはオスロに住んでいます", "コーヒーを飲みます", "コーヒーは飲みません", "Chromeブラウザを使います", "短い返事が好きです", "アンナは看護師です"], [[1, 3], [2, 6]]),
+        ]
+        let model = ProcessInfo.processInfo.environment["KINETIKA_FAST"] ?? "haiku", pick = ModelPick(.claude, model, "low")
+        for (l, facts, same) in sets {
+            Lang.now = l
+            var m = Memory(); for f in facts { m.add(f) }
+            let asked = m.facts, t = Date()
+            let r = RoutedPlanner(claude: ClaudePlanner(warm: false), codex: nil, fast: pick, strong: pick, range: nil)
+            guard let all = await Senser().merge(m, like: r) else { print("TRIAL MISS \(l): no answer"); continue }
+            let took = Date().timeIntervalSince(t)
+            var lines = "", good = 0, bad = 0
+            for x in all {
+                let taken = m.apply([x], asked: asked) > 0, right = same.contains { Set(x.ids).isSubset(of: $0) }
+                if taken { if right { good += 1 } else { bad += 1 } }
+                lines += "\n   \(taken ? "joined " : "refused")\(right ? "" : " WRONG GROUP") \(x.ids) \(x.text)"
+            }
+            print("TRIAL \(bad == 0 ? "OK  " : "MISS") \(l) \(model): joined \(good) of \(same.count), wrongly \(bad), \(String(format: "%.1f s", took))" + lines)
+        }
+        Lang.now = .en
+    }
+
     /// Whether the newer actions are chosen by the meaning of the words: the camera, what was on the screen before, reading a page to its end.
     @Test func newerActions() async {
         func web(_ title: String, _ url: String, _ e: [(ElementKind, String)]) -> ScreenState {

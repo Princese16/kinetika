@@ -1302,5 +1302,7 @@ When the way is clear, Claude names several steps in one answer, and Kinetika ch
 = 방법이 분명하면 Claude가 한 번에 여러 단계를 알려 주고, Kinetika는 단계마다 먼저 화면을 확인해요. 더 빨라요. 끄면 단계마다 다시 생각해요
 Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
 = 동영상. YouTube 동영상에서 말한 내용을 읽기 위해 Kinetika가 그 페이지를 백그라운드에서 한 번 더 열어요. 내 계정, 소리, 화면 없이 열어요.
+Joined similar facts in the memory
+= 기억에서 비슷한 내용을 합쳤어요
 """#
 }

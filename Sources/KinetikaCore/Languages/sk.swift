@@ -1294,5 +1294,7 @@ When the way is clear, Claude names several steps in one answer, and Kinetika ch
 = Keď je cesta jasná, Claude povie niekoľko krokov v jednej odpovedi a Kinetika sa pred každým pozrie na obrazovku. Je to rýchlejšie. Po vypnutí premýšľa po každom kroku
 Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
 = Videá. Aby Kinetika prečítala, čo sa hovorí vo videu na YouTube, otvorí jeho stránku ešte raz na pozadí, bez tvojho účtu, zvuku a obrazu.
+Joined similar facts in the memory
+= Podobné fakty v pamäti sú spojené
 """#
 }

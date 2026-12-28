@@ -1302,5 +1302,7 @@ When the way is clear, Claude names several steps in one answer, and Kinetika ch
 = やり方がはっきりしているとき、Claudeは1回の返事で複数の手順を示し、Kinetikaは手順ごとに画面を確認します。そのほうが速くなります。オフにすると、1手順ごとに考えます
 Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
 = 動画。YouTube動画の話の内容を読むために、Kinetikaはそのページをバックグラウンドでもう一度開きます。あなたのアカウントは使わず、音も映像も出しません。
+Joined similar facts in the memory
+= 記憶の中の似た内容をまとめました
 """#
 }

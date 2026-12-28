@@ -1302,5 +1302,7 @@ When the way is clear, Claude names several steps in one answer, and Kinetika ch
 = Når veien er klar, sier Claude flere steg i ett svar, og Kinetika ser på skjermen før hvert av dem. Det går raskere. Slått av tenker den etter hvert steg
 Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
 = Videoer. For å lese hva som blir sagt i en YouTube-video, åpner Kinetika siden en gang til i bakgrunnen, uten kontoen din, uten lyd og bilde.
+Joined similar facts in the memory
+= Slo sammen lignende fakta i minnet
 """#
 }

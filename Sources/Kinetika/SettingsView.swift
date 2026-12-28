@@ -15,7 +15,7 @@ struct SettingsView: View {
     private func addFact() {
         guard !fact.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         factRefused = !model.memory.add(fact)
-        if !factRefused { fact = "" }
+        if !factRefused { fact = ""; model.tidyMemory() }
     }
 
     var body: some View {

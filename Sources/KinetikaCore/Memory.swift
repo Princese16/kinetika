@@ -12,6 +12,8 @@ public struct Memory: Codable, Equatable, Sendable {
 
     /// Limits so that the memory never slows anything down: all of it fits into about one screen of text.
     public static let most = 40, longest = 160, budget = 3_000, longestStay = 30
+    /// By how much the limits may be exceeded for a while, until similar facts are joined.
+    static let spare = 8, spareText = 1_000
 
     public var facts: [Fact] = []
     private var next = 1
@@ -40,10 +42,16 @@ public struct Memory: Codable, Equatable, Sendable {
         let until = days.flatMap { Calendar.current.date(byAdding: .day, value: min(Self.longestStay, max(0, $0)) + 1, to: Calendar.current.startOfDay(for: now)) }
         facts.append(Fact(id: next, text: t, until: until))
         next += 1
-        // Full: the oldest ones make room.
-        while facts.count > Self.most || facts.reduce(0, { $0 + $1.text.count }) > Self.budget { facts.removeFirst() }
+        // The oldest make room at once only when the spare room is used up too.
+        cut(Self.most + Self.spare, Self.budget + Self.spareText)
         return true
     }
+    private var size: Int { facts.reduce(0) { $0 + $1.text.count } }
+    private mutating func cut(_ n: Int, _ chars: Int) { while facts.count > n || size > chars { facts.removeFirst() } }
+    /// Whether it is time to tidy up. Half of the spare room is left, so that the model is not asked about every new fact.
+    public var isFull: Bool { facts.count > Self.most + Self.spare / 2 || size > Self.budget + Self.spareText / 2 }
+    /// After joining: what does not fit into the usual limits goes, the oldest first.
+    public mutating func trim() { cut(Self.most, Self.budget) }
 
     /// Clears what mattered only on that day.
     public mutating func prune(_ now: Date = Date()) { facts.removeAll { $0.until.map { $0 <= now } ?? false } }

@@ -1294,5 +1294,7 @@ When the way is clear, Claude names several steps in one answer, and Kinetika ch
 = Kun reitti on selvä, Claude kertoo useita vaiheita yhdessä vastauksessa, ja Kinetika katsoo näytön ennen jokaista. Se on nopeampaa. Pois päältä se miettii jokaisen vaiheen jälkeen
 Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
 = Videot. Lukeakseen, mitä YouTube-videolla sanotaan, Kinetika avaa sen sivun vielä kerran taustalla ilman tiliäsi, ääntä ja kuvaa.
+Joined similar facts in the memory
+= Yhdistin samankaltaiset tiedot muistissa
 """#
 }

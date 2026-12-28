@@ -1294,5 +1294,7 @@ When the way is clear, Claude names several steps in one answer, and Kinetika ch
 = Kad je put jasan, Claude u jednom odgovoru navede više koraka, a Kinetika prije svakog pogleda zaslon. Tako je brže. Kad je isključeno, razmišlja nakon svakog koraka
 Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
 = Videozapisi. Da pročita što se govori u videozapisu na YouTubeu, Kinetika njegovu stranicu još jednom otvara u pozadini, bez tvog računa, zvuka i slike.
+Joined similar facts in the memory
+= Slične činjenice u pamćenju su spojene
 """#
 }

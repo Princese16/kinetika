@@ -1294,5 +1294,7 @@ When the way is clear, Claude names several steps in one answer, and Kinetika ch
 = Kai kelias aiškus, „Claude“ vienu atsakymu pasako kelis žingsnius, o „Kinetika“ prieš kiekvieną pažiūri į ekraną. Taip greičiau. Išjungus galvojama po kiekvieno žingsnio
 Videos. To read what is said in a YouTube video, Kinetika opens its page once more in the background, without your account, sound or picture.
 = Vaizdo įrašai. Kad perskaitytų, kas sakoma „YouTube“ įraše, „Kinetika“ dar kartą atidaro jo puslapį fone, be tavo paskyros, garso ir vaizdo.
+Joined similar facts in the memory
+= Atmintyje sujungiau panašius faktus
 """#
 }

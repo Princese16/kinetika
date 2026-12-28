@@ -36,5 +36,14 @@ public actor Senser {
         await claude?.shutdown(); await codex?.shutdown()
         return answer.flatMap(Camera.read)
     }
+    /// Which facts in the memory say the same thing. nil: asking failed.
+    public func merge(_ m: Memory, like main: RoutedPlanner) async -> [Memory.Merge]? {
+        let pick = Self.pick(main), claude = main.claude?.aside(), codex = main.codex == nil ? nil : CodexPlanner()
+        var r = RoutedPlanner(claude: claude, codex: codex, fast: pick, strong: pick, range: nil, models: main.models)
+        r.gemini = main.gemini; r.spare = main.spare; r.open = main.open; r.heirs = main.heirs; r.agents = main.agents
+        let one = r, answer = try? await withTimeout(40) { try await one.complete(system: Memory.mergeSystem, prompt: m.mergePrompt, image: nil, tier: .light) }
+        await claude?.shutdown(); await codex?.shutdown()
+        return answer.flatMap(Memory.merges)
+    }
     public static func pick(_ main: RoutedPlanner) -> ModelPick { main.pick(.light) }
 }
